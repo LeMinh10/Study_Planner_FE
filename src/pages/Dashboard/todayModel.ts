@@ -1,13 +1,13 @@
 import type { NhiemVu, SuKien } from '../../hoc-tap/types'
 import { congNgay, ngay } from '../../hoc-tap/time'
-import { defaultPriorityConfig } from '../../priority/rules'
+import { defaultPriorityConfig, priorityUrgencyLabels } from '../../priority/rules'
 import type { PriorityConfig } from '../../priority/rules'
 
 export interface TodayEvent extends SuKien { maHocKy: number | null }
 export interface TodayCalendar { muiGio: string; suKien: TodayEvent[] }
 const day = 24 * 60 * 60 * 1000
 const importance: Record<string, number> = { High: 0, Medium: 1, Low: 2 }
-export const urgencyLabels = ['Đã quá hạn', 'Đến hạn trong 24 giờ', 'Còn trên 1 đến 3 ngày', 'Còn trên 3 đến 7 ngày', 'Còn trên 7 ngày', 'Chưa có hạn']
+export const urgencyLabels = priorityUrgencyLabels
 export function dueAt(task: NhiemVu) { return task.hanHieuLuc ? Date.parse(task.hanHieuLuc) : Infinity }
 export function isDone(task: NhiemVu) { return task.trangThai === 'Completed' }
 export function urgency(task: NhiemVu, now: number) {
@@ -36,7 +36,7 @@ export function recommend(tasks: NhiemVu[], now: number, config: PriorityConfig 
 }
 export function priorityReasons(task: NhiemVu, now: number, config: PriorityConfig = defaultPriorityConfig) {
   const group = urgency(task, now)
-  const reasons = [urgencyLabels[group]]
+  const reasons: string[] = [urgencyLabels[group]]
   if (config.tieuChi.includes('Importance') && task.mucDoUuTien === 'High') reasons.push('Mức quan trọng cao')
   if (config.tieuChi.includes('InProgress') && task.trangThai === 'InProgress') reasons.push('Đang thực hiện')
   if (task.maNhiemVuNguonHan !== null && task.maNhiemVuNguonHan !== task.ma) reasons.push('Dùng hạn kế thừa từ nhiệm vụ cha')

@@ -5,7 +5,7 @@ import { createServer } from 'vite'
 const server = await createServer({ cacheDir: 'node_modules/.vite-priority-test', define: { 'import.meta.env.VITE_USE_MOCK_API': '"false"' }, server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] }, appType: 'custom' })
 const api = await server.ssrLoadModule('/src/api/priorityRules.ts')
 const rules = await server.ssrLoadModule('/src/priority/rules.ts')
-const { recommend, priorityReasons } = await server.ssrLoadModule('/src/pages/Dashboard/todayModel.ts')
+const { recommend, priorityReasons, urgency } = await server.ssrLoadModule('/src/pages/Dashboard/todayModel.ts')
 const { priorityTestTasks } = await server.ssrLoadModule('/tests/fixtures/priorityTasks.ts')
 const { mockPriorityRequest } = await server.ssrLoadModule('/src/api/mockPriorityRules.ts')
 const original = globalThis.fetch
@@ -28,6 +28,23 @@ test('priority config accepts only the supported schema, a required deadline and
   assert(rules.isPriorityConfig({ phienBanSchema: 1, tieuChi: ['Deadline'] }))
   assert(rules.isPriorityConfig({ phienBanSchema: 1, tieuChi: ['Importance', 'Deadline'] }))
   assert.throws(() => api.parsePriorityRule({ ...stored, cauHinh: {} }))
+})
+
+test('admin criteria only reorder tasks within the six student urgency groups', () => {
+  const now = Date.parse('2026-11-12T10:00:00+07:00')
+  const base = priorityTestTasks(now)[1]
+  const tasks = [-1, 1, 30, 96, 200, null].map((hours, index) => ({
+    ...base, ma: index + 1, hanHieuLuc: hours === null ? null : new Date(now + hours * 3600000).toISOString(),
+    mucDoUuTien: index < 2 ? 'Low' : 'High', trangThai: index < 2 ? 'NotStarted' : 'InProgress',
+  })).reverse()
+  for (const tieuChi of [['Importance', 'Deadline'], ['InProgress', 'Deadline'], ['Deadline']]) {
+    const ranked = recommend(tasks, now, { phienBanSchema: 1, tieuChi })
+    assert.deepEqual(ranked.map(row => row.task.ma), [1, 2, 3, 4, 5, 6], 'A later urgency group cannot outrank an earlier group')
+    assert.deepEqual(ranked.map(row => row.group), [0, 1, 2, 3, 4, 5])
+  }
+  for (const [hours, group] of [[-1, 0], [0, 1], [24, 1], [24.01, 2], [72, 2], [72.01, 3], [168, 3], [168.01, 4], [null, 5]]) {
+    assert.equal(urgency({ ...base, hanHieuLuc: hours === null ? null : new Date(now + hours * 3600000).toISOString() }, now), group)
+  }
 })
 test('priority API uses JWT, creates inactive versions, activates against the viewed version and deletes by ID', async () => {
   const calls = []

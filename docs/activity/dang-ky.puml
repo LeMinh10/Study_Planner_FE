@@ -1,0 +1,44 @@
+@startuml
+mainframe Đăng ký tài khoản
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontColor black
+skinparam shadowing false
+skinparam ArrowColor black
+skinparam activityBackgroundColor white
+skinparam activityBorderColor black
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor black
+skinparam activityStartColor black
+skinparam activityEndColor black
+skinparam SwimlaneBorderColor black
+skinparam SwimlaneTitleBackgroundColor white
+skinparam SwimlaneTitleFontColor black
+
+|Sinh viên|
+start
+:Mở màn hình đăng ký;
+|Hệ thống|
+:Hiển thị form đăng ký;
+
+repeat
+  |Sinh viên|
+  :Nhập thông tin\nvà nhấn Đăng ký;
+  |Hệ thống|
+  if (Thông tin hợp lệ?) then (Không)
+    :Thông báo lỗi nhập liệu;
+  else (Có)
+    if (Email hoặc MSSV đã tồn tại?) then (Có)
+      :Thông báo email hoặc MSSV\nđã được sử dụng;
+    else (Không)
+      :Tạo và lưu tài khoản sinh viên;
+    endif
+  endif
+backward :Giữ thông tin để chỉnh sửa\nhoặc thử lại;
+repeat while (Đăng ký thành công?) is (Không) not (Có)
+
+:Chuyển đến Đăng nhập\nvà thông báo đăng ký thành công;
+|Sinh viên|
+:Xem thông báo đăng ký thành công;
+stop
+@enduml

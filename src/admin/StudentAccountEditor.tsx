@@ -8,10 +8,10 @@ import type { ManagedStudentInput } from '../api/admin'
 import type { ManagedUser } from '../types/admin'
 import './account-editor.css'
 
-export function StudentAccountEditor({ student, onClose, onSaved }: { student?: ManagedUser; onClose: () => void; onSaved: (user: ManagedUser) => void }) {
+export function StudentAccountEditor({ student, onClose, onSaved }: { student: ManagedUser; onClose: () => void; onSaved: (user: ManagedUser) => void }) {
   const { getAccessToken } = useAuth()
-  const [form, setForm] = useState<ManagedStudentInput>(() => ({ name: student?.name ?? '', email: student?.email ?? '', studentId: student?.studentId ?? '', schoolName: student?.schoolName ?? '', className: student?.className ?? '', major: student?.major ?? '', password: '' }))
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [visible, setVisible] = useState(false)
+  const [form, setForm] = useState<ManagedStudentInput>(() => ({ name: student.name, email: student.email, studentId: student.studentId, schoolName: student.schoolName, className: student.className, major: student.major }))
+  const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const saving = useRef(false), mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   function change(key: keyof ManagedStudentInput, value: string) { setForm(current => ({ ...current, [key]: value })) }
@@ -23,7 +23,7 @@ export function StudentAccountEditor({ student, onClose, onSaved }: { student?: 
     try {
       const saved = await saveManagedStudent(getAccessToken(), form, student)
       // Khi người dùng rời trang giữa lúc lưu, không cập nhật lại màn đã unmount.
-      // Không ghi dữ liệu form/mật khẩu vào log hoặc localStorage.
+      // Không ghi dữ liệu form vào log hoặc localStorage.
       if (mounted.current) onSaved(saved)
     } catch (failure) {
       if (mounted.current) setError(failure instanceof Error ? failure.message : 'Chưa lưu được tài khoản.')
@@ -32,7 +32,7 @@ export function StudentAccountEditor({ student, onClose, onSaved }: { student?: 
       if (mounted.current) setBusy(false)
     }
   }
-  return <Modal title={student ? 'Sửa thông tin sinh viên' : 'Thêm tài khoản sinh viên'} onClose={close}>
+  return <Modal title="Sửa thông tin sinh viên" onClose={close}>
     <form className="account-editor" onSubmit={event => { void submit(event) }}>
       {useMockApi && <p role="alert">Chuyển sang kết nối backend để lưu tài khoản thật.</p>}
       {error && <p role="alert" className="account-editor-error">{error}</p>}
@@ -42,10 +42,9 @@ export function StudentAccountEditor({ student, onClose, onSaved }: { student?: 
         <div className="account-editor-grid"><label>Mã sinh viên<input name="managedCode" maxLength={50} value={form.studentId} onChange={e => change('studentId', e.target.value)} /></label><label>Lớp<input name="managedClass" maxLength={200} value={form.className} onChange={e => change('className', e.target.value)} /></label></div>
         <label>Trường<input name="managedSchool" maxLength={200} value={form.schoolName} onChange={e => change('schoolName', e.target.value)} /></label>
         <label>Ngành học<input name="managedMajor" maxLength={200} value={form.major} onChange={e => change('major', e.target.value)} /></label>
-        {!student && <label>Mật khẩu ban đầu<div className="account-password"><input name="managedPassword" type={visible ? 'text' : 'password'} minLength={8} maxLength={128} required autoComplete="new-password" value={form.password} onChange={e => change('password', e.target.value)} /><button type="button" aria-label={visible ? 'Ẩn mật khẩu ban đầu' : 'Hiện mật khẩu ban đầu'} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? 'Ẩn' : 'Hiện'}</button></div><small>Từ 8 đến 128 ký tự. Sinh viên có thể đổi sau khi đăng nhập.</small></label>}
       </fieldset>
-      <p className="account-editor-note">{student ? 'Chỉ cập nhật thông tin tài khoản. Khóa hoặc mở khóa tại thao tác riêng.' : 'Tài khoản mới có vai trò Sinh viên và được mở để đăng nhập.'}</p>
-      <FormActions onClose={close} disabled={busy || useMockApi} label={busy ? 'Đang lưu…' : student ? 'Lưu thông tin' : 'Tạo tài khoản'} />
+      <p className="account-editor-note">Chỉ cập nhật thông tin tài khoản. Khóa hoặc mở khóa tại thao tác riêng.</p>
+      <FormActions onClose={close} disabled={busy || useMockApi} label={busy ? 'Đang lưu…' : 'Lưu thông tin'} />
     </form>
   </Modal>
 }

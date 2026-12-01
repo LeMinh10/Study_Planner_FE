@@ -27,6 +27,7 @@
 .overview-rule-body { padding: 21px 22px; }
 .overview-rule h3 { margin-top: 13px; font-size: 17px; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
 .overview-rule h3:first-child { margin-top: 0; }
+.overview-rule-scope { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.8; }
 .overview-rule ol { display: grid; gap: 16px; list-style: none; padding: 0; margin: 24px 0 5px; }
 .overview-rule li { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .overview-rule li > span { display: grid; place-items: center; width: 25px; height: 25px; flex-shrink: 0; border: 1px solid #dfe9f7; border-radius: 5px; color: #7390b5; background: #f7faff; font-size: 10px; }

@@ -1,0 +1,44 @@
+@startuml
+mainframe Tạo nhiệm vụ
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontColor black
+skinparam shadowing false
+skinparam ArrowColor black
+skinparam activityBackgroundColor white
+skinparam activityBorderColor black
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor black
+skinparam conditionStyle InsideDiamond
+skinparam ConditionEndStyle hline
+skinparam activityStartColor black
+skinparam activityEndColor black
+skinparam SwimlaneBorderColor black
+skinparam SwimlaneTitleBackgroundColor white
+skinparam SwimlaneTitleFontColor black
+
+|Sinh viên|
+start
+if (Cách tạo\nnhiệm vụ?) then (Thêm nhanh)
+  :Nhập tên nhiệm vụ\nvà nhấn Thêm nhanh;
+else (Qua biểu mẫu)
+  :Chọn Tạo nhiệm vụ;
+  |Hệ thống|
+  :Hiển thị form tạo nhiệm vụ;
+  |Sinh viên|
+  :Nhập thông tin nhiệm vụ\nvà nhấn Lưu thay đổi;
+endif
+
+|Hệ thống|
+while (Thông tin\nhợp lệ?) is (Không)
+  :Thông báo lỗi nhập liệu;
+  |Sinh viên|
+  :Chỉnh sửa thông tin\nvà gửi lại theo cách đã chọn;
+  |Hệ thống|
+endwhile (Có)
+
+:Lưu nhiệm vụ mới;
+:Hiển thị nhiệm vụ vừa tạo;
+stop
+@enduml
+

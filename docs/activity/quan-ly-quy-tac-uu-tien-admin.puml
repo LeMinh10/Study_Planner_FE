@@ -1,0 +1,25 @@
+@startuml
+|Quản trị viên|
+start
+:Mở Quản lý quy tắc ưu tiên;
+|Hệ thống|
+:Hiển thị quy tắc đang dùng\nvà danh sách quy tắc đã lưu;
+|Quản trị viên|
+:Chọn tạo/chỉnh sửa, áp dụng\nhoặc xóa quy tắc;
+:Nhập tên, cấu hình tiêu chí và nhấn Lưu,\nhoặc xác nhận áp dụng/xóa;
+|Hệ thống|
+:Kiểm tra thông tin\nvà điều kiện thực hiện;
+while (Có thể thực hiện thao tác?) is (Không)
+  :Thông báo lý do chưa thể thực hiện;
+  |Quản trị viên|
+  :Điều chỉnh yêu cầu và gửi lại;
+  |Hệ thống|
+  :Kiểm tra lại;
+endwhile (Có)
+
+:Thực hiện thao tác đã chọn\n(lưu bản mới, áp dụng hoặc xóa);
+:Cập nhật danh sách\nvà thông báo kết quả;
+|Quản trị viên|
+:Xem kết quả quản lý;
+stop
+@enduml

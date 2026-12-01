@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { loadAdminOverview, overviewStudentLink } from '../api/adminOverview'
 import { loadActivePriorityRule } from '../api/priorityRules'
-import { criterionLabels } from '../priority/rules'
+import { priorityRuleScope, priorityRuleSteps } from '../priority/rules'
 import { useAdminResource } from './useAdminResource'
 import './overview.css'
 
@@ -30,7 +30,7 @@ export function AdminOverviewPage() {
         {summary.loading ? <p className="overview-message" role="status">Đang tải sinh viên…</p> : summary.error ? <p className="overview-message">Chưa tải được danh sách.</p> : data?.students.length ? <div className="admin-table-container"><table><thead><tr><th>Họ và tên</th><th>Ngày đăng ký</th><th>Trạng thái</th><th><span className="sr-only">Chi tiết</span></th></tr></thead><tbody>{data.students.map(student => <tr key={student.id} data-student-id={student.id}><td><strong>{student.name}</strong><small>{student.email}</small></td><td>{date(student.createdAt)}</td><td><span className={'admin-status ' + (student.active ? 'active' : 'locked')}>{student.active ? 'Đang mở' : 'Đã khóa'}</span></td><td><Link className="overview-student-detail" to={`/admin/students/${student.id}?VaiTro=Student`} aria-label={`Xem chi tiết ${student.name}`}><Icon name="arrow-right" size={16} /></Link></td></tr>)}</tbody></table></div> : <p className="overview-message">Chưa có sinh viên.</p>}
       </section>
       <section className="overview-panel overview-rule" aria-labelledby="overview-rule-title"><header><h2 id="overview-rule-title">Quy tắc đang áp dụng</h2><Icon name="flag" size={17} /></header>
-        {rule.loading ? <p className="overview-message" role="status">Đang tải quy tắc…</p> : rule.error ? <div className="overview-error" role="alert">{rule.error.message}<button type="button" className="overview-rule-retry" onClick={rule.reload}>Thử lại</button></div> : rule.data && <div className="overview-rule-body"><h3>{rule.data.ten}</h3><ol>{rule.data.cauHinh.tieuChi.map((criterion, index) => <li key={criterion}><span>{String(index + 1).padStart(2, '0')}</span>{criterionLabels[criterion]}</li>)}</ol></div>}
+        {rule.loading ? <p className="overview-message" role="status">Đang tải quy tắc…</p> : rule.error ? <div className="overview-error" role="alert">{rule.error.message}<button type="button" className="overview-rule-retry" onClick={rule.reload}>Thử lại</button></div> : rule.data && <div className="overview-rule-body"><h3>{rule.data.ten}</h3><p className="overview-rule-scope">{priorityRuleScope}</p><ol>{priorityRuleSteps(rule.data.cauHinh).map((label, index) => <li key={label}><span>{String(index + 1).padStart(2, '0')}</span>{label}</li>)}</ol></div>}
         <Link className="overview-rule-link" to="/admin/priority-rules">Quản lý quy tắc<Icon name="arrow-right" size={15} /></Link>
       </section>
     </div>

@@ -3,7 +3,7 @@ import type { Profile } from '../types/planner'
 import { jwtClaims, normalizeRole, tokenExpiry } from '../auth/session'
 import { apiRequest, ApiError, isAccountDisabled, record } from './client'
 import { authEndpoints } from './config'
-import { loginErrors } from '../auth/validation'
+import { loginErrors, registrationError } from '../auth/validation'
 
 function unwrap(value: unknown) {
   const body = record(value)
@@ -25,6 +25,8 @@ export function parseAuthUser(value: unknown, token: string): AuthUser {
 }
 
 export async function registerStudent(input: RegisterInput) {
+  const error = registrationError(input, input.password)
+  if (error) throw new ApiError(error, 400, 'VALIDATION_ERROR')
   await apiRequest(authEndpoints.register, { method: 'POST', body: {
     email: input.email.trim().toLowerCase(), hoTen: input.fullName.trim(), matKhau: input.password,
     maSoSinhVien: input.studentCode.trim(), tenTruong: input.schoolName.trim(), tenLop: input.className.trim(), nganhHoc: input.major.trim(),

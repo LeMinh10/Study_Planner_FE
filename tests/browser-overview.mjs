@@ -42,6 +42,8 @@ export async function runOverviewChecks({ go, click, waitFor, evaluate, cdp, log
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".overview-recent [data-student-id]")].map(x => Number(x.dataset.studentId))'), [201, 202, 203, 205, 204])
   assert(!await evaluate('!!document.querySelector(".admin-overview canvas, .admin-overview [role=img]")'))
   assert(await evaluate('document.querySelector(".overview-rule h3").textContent === "Mặc định"'))
+  assert.equal(await evaluate('document.querySelector(".overview-rule li").lastChild.textContent'), 'Nhóm độ gấp')
+  assert(await evaluate('document.querySelector(".overview-rule-scope").textContent.includes("Hôm nay và Gợi ý lịch tự học")'))
   fs.mkdirSync('.backend-integration/screenshots', { recursive: true })
   fs.writeFileSync('.backend-integration/screenshots/admin-overview.png', Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64'))
   assert(!await evaluate('!!document.querySelector(".overview-metrics a, .overview-metrics button, .overview-reload")'))

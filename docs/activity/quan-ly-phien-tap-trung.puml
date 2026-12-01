@@ -1,0 +1,23 @@
+@startuml
+|Sinh viên|
+start
+:Mở trang Tập trung;
+|Hệ thống|
+:Hiển thị đồng hồ tập trung;
+|Sinh viên|
+:Chọn Pomodoro hoặc Đếm lên,\ngắn nhiệm vụ nếu muốn;
+:Nhấn Bắt đầu;
+|Hệ thống|
+repeat :Hiển thị phiên đang mở;
+  |Sinh viên|
+  :Tập trung và thao tác khi cần\n(tạm dừng, tiếp tục, lưu hoặc bỏ phiên);
+  |Hệ thống|
+  :Cập nhật đồng hồ và trạng thái;
+repeat while (Đã chọn lưu/bỏ phiên\nhoặc Pomodoro hết giờ?) is (Không) not (Có)
+
+:Ghi nhận thời gian nếu lưu phiên,\nkhông tính thời gian nếu bỏ phiên;
+:Hiển thị kết quả phiên;
+|Sinh viên|
+:Xem kết quả;
+stop
+@enduml

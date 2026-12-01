@@ -1,0 +1,42 @@
+@startuml
+mainframe Thêm môn học
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontColor black
+skinparam shadowing false
+skinparam ArrowColor black
+skinparam activityBackgroundColor white
+skinparam activityBorderColor black
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor black
+skinparam conditionStyle InsideDiamond
+skinparam ConditionEndStyle hline
+skinparam activityStartColor black
+skinparam activityEndColor black
+skinparam SwimlaneBorderColor black
+skinparam SwimlaneTitleBackgroundColor white
+skinparam SwimlaneTitleFontColor black
+
+|Sinh viên|
+start
+:Chọn Thêm môn học;
+|Hệ thống|
+:Hiển thị form thêm môn học;
+|Sinh viên|
+:Nhập thông tin môn học\n(có thể chọn môn gợi ý);
+:Nhấn Tạo môn học;
+|Hệ thống|
+while (Dữ liệu hợp lệ\nvà không trùng?) is (Không)
+  :Thông báo lỗi và giữ thông tin;
+  |Sinh viên|
+  :Chỉnh sửa và nhấn Tạo môn học;
+  |Hệ thống|
+endwhile (Có)
+
+:Lưu môn học vào học kỳ đã chọn;
+:Hiển thị danh sách môn học\nvà thông báo thêm thành công;
+|Sinh viên|
+:Xem môn học vừa thêm;
+stop
+@enduml
+

@@ -8,6 +8,16 @@ export interface PriorityRule {
 export const criterionLabels: Record<PriorityCriterion, string> = {
   Deadline: 'Hạn hoàn thành', Importance: 'Mức quan trọng', InProgress: 'Đang thực hiện',
 }
+export const criterionDescriptions: Record<PriorityCriterion, string> = {
+  Deadline: 'Hạn sớm hơn xếp trước',
+  Importance: 'Cao → Vừa → Thấp',
+  InProgress: 'Đang thực hiện xếp trước Chưa bắt đầu',
+}
+export const priorityUrgencyLabels = ['Đã quá hạn', 'Đến hạn trong 24 giờ', 'Còn trên 1 đến 3 ngày', 'Còn trên 3 đến 7 ngày', 'Còn trên 7 ngày', 'Chưa có hạn'] as const
+export const priorityRuleScope = 'Hôm nay và Gợi ý lịch tự học'
+export function priorityRuleSteps(config: PriorityConfig) {
+  return ['Nhóm độ gấp', ...config.tieuChi.map(item => criterionLabels[item])]
+}
 export const defaultPriorityConfig: PriorityConfig = { phienBanSchema: 1, tieuChi: criteria }
 export const defaultPriorityRule: PriorityRule = { ma: 0, ten: 'Mặc định', phienBan: 0, dangSuDung: true, cauHinh: defaultPriorityConfig, ngayTao: null }
 export function isPriorityConfig(value: unknown): value is PriorityConfig {

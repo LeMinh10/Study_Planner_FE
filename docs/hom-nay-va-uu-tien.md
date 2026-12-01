@@ -44,37 +44,36 @@ Mỗi nhiệm vụ được gán vào một nhóm mô tả độ gấp:
 | Nhóm | Điều kiện tại thời điểm tính |
 | --- | --- |
 | 0 | Đã qua hạn |
-| 1 | Còn từ 0 đến 6 giờ |
-| 2 | Còn trên 6 đến 24 giờ |
-| 3 | Còn trên 24 đến 72 giờ |
-| 4 | Còn trên 72 đến 168 giờ |
-| 5 | Còn hơn 168 giờ |
-| 6 | Chưa có hạn hiệu lực |
+| 1 | Còn từ 0 đến 24 giờ |
+| 2 | Còn trên 24 đến 72 giờ |
+| 3 | Còn trên 72 đến 168 giờ |
+| 4 | Còn hơn 168 giờ |
+| 5 | Chưa có hạn hiệu lực |
 
-Khi sắp xếp, chia ba nhóm chính: quá hạn trước, có hạn chưa quá tiếp theo, chưa có hạn cuối cùng. Trong mỗi nhóm chính, mặc định so sánh lần lượt:
+Khi sắp xếp, xét sáu nhóm trên theo thứ tự trước, rồi trong từng nhóm mặc định so sánh lần lượt:
 
-1. Hạn hiệu lực: thời điểm sớm hơn trước.
-2. Nếu cùng hạn (hoặc đều chưa có hạn), xét mức quan trọng: High → Medium → Low.
+1. Mức quan trọng: High → Medium → Low.
+2. Nếu cùng mức quan trọng, xét hạn hiệu lực: thời điểm sớm hơn trước.
 3. Trạng thái: InProgress trước NotStarted nếu hai tiêu chí trên bằng nhau.
 4. Mã nhiệm vụ tăng dần nếu tất cả vẫn bằng nhau, để tránh thứ tự thay đổi ngẫu nhiên.
 
-Đây là so sánh theo thứ tự tiêu chí, không cộng một điểm tổng. Mặc định việc mức quan trọng cao nhưng còn xa hạn không vượt việc có hạn sớm hơn. Việc quá hạn và việc chưa có hạn luôn giữ hai nhóm biên ngay cả khi admin đổi thứ tự tiêu chí.
+Đây là so sánh theo thứ tự tiêu chí, không cộng một điểm tổng. Nhiệm vụ ở nhóm gấp hơn luôn đứng trước. Trong cùng nhóm, mặc định mức quan trọng được xét trước hạn cụ thể. Admin chỉ đổi thứ tự hoặc bật/tắt các tiêu chí phụ trong nhóm, không thay thứ tự sáu nhóm độ gấp.
 
 Ví dụ, lúc 10:00:
 
 | Việc | Hạn | Quan trọng | Vị trí tương đối |
 | --- | --- | --- | --- |
 | A | Hôm qua | Thấp | Đứng trước B và C vì đã quá hạn |
-| B | Hôm nay 15:00 | Cao | Sau C vì hạn muộn hơn |
-| C | Hôm nay 12:00 | Trung bình | Đứng trước B vì hạn sớm hơn, dù mức quan trọng thấp hơn |
+| B | Hôm nay 15:00 | Cao | Đứng trước C vì mức quan trọng cao hơn trong cùng nhóm 24 giờ |
+| C | Hôm nay 12:00 | Trung bình | Sau B theo quy tắc mặc định; đứng trước B nếu admin xét Hạn hoàn thành trước |
 
-Các mốc 6/24/72/168 giờ dùng để mô tả độ gấp. Mặc định hạn cụ thể được xét trước mức quan trọng, nên hạn sớm hơn đứng trước. Admin có thể đổi thứ tự/bỏ các tiêu chí phụ, lưu phiên bản và áp dụng tại trang Quy tắc ưu tiên. Hôm nay đọc cấu hình đang dùng từ BE; xem [quản lý quy tắc](quy-tac-uu-tien-admin.md). Nếu Mức quan trọng được đưa lên trước Hạn hoàn thành, cùng nhóm chính thì việc mức Cao có thể đứng trước việc hạn sớm hơn mức Trung bình.
+Các mốc 24/72/168 giờ xác định nhóm độ gấp. Admin có thể đổi thứ tự/bỏ các tiêu chí phụ, lưu phiên bản và áp dụng tại trang Quy tắc ưu tiên. Hôm nay đọc cấu hình đang dùng từ BE; xem [quản lý quy tắc](quy-tac-uu-tien-admin.md). Backend lập lịch tự học cũng dùng cấu hình này để xác định thứ tự nhiệm vụ trước khi phân bổ giờ.
 
 ## Lý do và việc cập nhật
 
-Thứ tự có thể giải thích qua hạn hiệu lực, mức quan trọng, trạng thái và nguồn hạn dùng để sắp xếp. Ví dụ: việc hạn 17:00 mức Trung bình đứng trước việc hạn 22:00 mức Cao trong cùng ngày. Giao diện hiện chỉ giữ thứ tự, tên nhiệm vụ, môn và hạn; không hiển thị các đoạn lý do, quy tắc hay nhãn múi giờ.
+Thứ tự được giải thích bằng nhóm độ gấp, mức quan trọng, trạng thái và nguồn hạn. Giao diện hiển thị tiêu đề từng nhóm và lý do tương ứng với các tiêu chí đang bật. Nhãn nhóm dùng chung với admin trong `src/priority/rules.ts`.
 
-Đồng hồ dùng chung cập nhật khoảng 30 giây và khi lấy lại focus, nên nhóm độ gấp/thứ tự được tính lại theo thời gian. Dữ liệu được đọc lại khi mở trang, nhấn Cập nhật, nhận sự kiện lưu/làm mới hoặc quay lại tab sau hơn 30 giây. Đây không phải đồng bộ đẩy thời gian thực; thay đổi từ thiết bị khác cần lượt tải mới để xuất hiện.
+Đồng hồ dùng chung cập nhật khoảng 30 giây và khi lấy lại focus, nên nhóm độ gấp/thứ tự được tính lại theo thời gian. Dữ liệu được đọc lại khi mở trang, nhận sự kiện lưu/làm mới hoặc quay lại tab sau hơn 30 giây. Đây không phải đồng bộ đẩy thời gian thực; thay đổi từ thiết bị khác cần lượt tải mới để xuất hiện.
 
 Bản đọc gần nhất được giữ trong bộ nhớ tối đa năm phút, tách theo phiên đăng nhập; thời hạn của nhiệm vụ và lịch được tính riêng. Khi quay lại trang, nội dung cũ hiện ngay và được làm mới ở nền. Không ghi nhiệm vụ/lịch vào localStorage hay sessionStorage. Tải lại toàn bộ ứng dụng cần đọc BE lại. Bản nhớ qua ngày không được dùng vì tập nhiệm vụ hoàn thành có hạn hôm nay đã thay đổi.
 
@@ -102,7 +101,7 @@ Không. Đây là thứ tự tham khảo, chưa tối ưu theo giờ rảnh, đ�
 
 **“Có ảnh hưởng phần Nhiệm vụ của thành viên khác không?”**
 
-Không chỉnh source hoặc state của phần đó. Hôm nay gọi API đọc và dùng đường dẫn `task`, `semester`, `subject` đã có để mở đúng chi tiết khi người dùng muốn thao tác. Các tiêu chí gợi ý chỉ áp dụng trên Hôm nay.
+Không đổi thuật toán hoặc state của phần Nhiệm vụ. Hôm nay gọi API đọc và dùng đường dẫn `task`, `semester`, `subject` đã có để mở đúng chi tiết khi người dùng muốn thao tác. Các tiêu chí gợi ý được dùng trên Hôm nay và trong thuật toán lập lịch tự học.
 
 ## Vị trí code và kiểm tra
 
