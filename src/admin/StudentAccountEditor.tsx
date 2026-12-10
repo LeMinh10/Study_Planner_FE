@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Modal, FormActions } from '../components/PlannerUI'
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../auth/validation'
 import { useAuth } from '../contexts/AuthContext'
 import { useMockApi } from '../api/config'
 import { saveManagedStudent } from '../api/admin'
@@ -42,7 +43,7 @@ export function StudentAccountEditor({ student, onClose, onSaved }: { student?: 
         <div className="account-editor-grid"><label>Mã sinh viên<input name="managedCode" maxLength={50} value={form.studentId} onChange={e => change('studentId', e.target.value)} /></label><label>Lớp<input name="managedClass" maxLength={200} value={form.className} onChange={e => change('className', e.target.value)} /></label></div>
         <label>Trường<input name="managedSchool" maxLength={200} value={form.schoolName} onChange={e => change('schoolName', e.target.value)} /></label>
         <label>Ngành học<input name="managedMajor" maxLength={200} value={form.major} onChange={e => change('major', e.target.value)} /></label>
-        {!student && <label>Mật khẩu ban đầu<div className="account-password"><input name="managedPassword" type={visible ? 'text' : 'password'} minLength={8} maxLength={128} required autoComplete="new-password" value={form.password} onChange={e => change('password', e.target.value)} /><button type="button" aria-label={visible ? 'Ẩn mật khẩu ban đầu' : 'Hiện mật khẩu ban đầu'} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? 'Ẩn' : 'Hiện'}</button></div><small>Từ 8 đến 128 ký tự. Sinh viên có thể đổi sau khi đăng nhập.</small></label>}
+        {!student && <label>Mật khẩu ban đầu<div className="account-password"><input name="managedPassword" type={visible ? 'text' : 'password'} minLength={PASSWORD_MIN_LENGTH} maxLength={PASSWORD_MAX_LENGTH} required autoComplete="new-password" value={form.password} onChange={e => change('password', e.target.value)} /><button type="button" aria-label={visible ? 'Ẩn mật khẩu ban đầu' : 'Hiện mật khẩu ban đầu'} aria-pressed={visible} onClick={() => setVisible(!visible)}>{visible ? 'Ẩn' : 'Hiện'}</button></div><small>Từ {PASSWORD_MIN_LENGTH} đến {PASSWORD_MAX_LENGTH} ký tự. Sinh viên có thể đổi sau khi đăng nhập.</small></label>}
       </fieldset>
       <p className="account-editor-note">{student ? 'Chỉ cập nhật thông tin tài khoản. Khóa hoặc mở khóa tại thao tác riêng.' : 'Tài khoản mới có vai trò Sinh viên và được mở để đăng nhập.'}</p>
       <FormActions onClose={close} disabled={busy || useMockApi} label={busy ? 'Đang lưu…' : student ? 'Lưu thông tin' : 'Tạo tài khoản'} />

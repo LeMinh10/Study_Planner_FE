@@ -1,5 +1,6 @@
 // Giả lập tài khoản cục bộ để phát triển frontend. Token này chỉ được chấp nhận
 // bởi bộ giả lập này; không dùng để xác thực với backend thật.
+import { passwordLengthError } from '../auth/validation'
 import { demoStudents } from '../admin/studentAccounts'
 import { mockPriorityRequest } from './mockPriorityRules'
 import type { MockPriorityState } from './mockPriorityRules'
@@ -115,9 +116,6 @@ const registrationFields: [string, string, number][] = [
   ['hoTen', 'họ và tên', 200], ['email', 'email', 320], ['maSoSinhVien', 'MSSV', 50],
   ['tenTruong', 'tên trường', 200], ['tenLop', 'tên lớp', 200], ['nganhHoc', 'ngành học', 200],
 ]
-function passwordError(value: unknown) {
-  return typeof value !== 'string' || !value.trim() || value.length < 8 || value.length > 128 ? 'Mật khẩu cần từ 8 đến 128 ký tự.' : ''
-}
 function base64Json(value: unknown) {
   const binary = Array.from(encoder.encode(JSON.stringify(value)), (byte) => String.fromCharCode(byte)).join('')
   return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
@@ -141,7 +139,7 @@ async function handle(path: string, request: MockRequest): Promise<Response> {
   if (path === '/auth/register' && method === 'POST') {
     const errors = requiredFields(body, registrationFields)
     if (typeof body.email === 'string' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) errors.email = ['Email chưa đúng định dạng.']
-    const invalidPassword = passwordError(body.matKhau)
+    const invalidPassword = passwordLengthError(typeof body.matKhau === 'string' ? body.matKhau : '')
     if (invalidPassword) errors.matKhau = [invalidPassword]
     if (Object.keys(errors).length) return failure(400, Object.values(errors)[0][0], 'VALIDATION_ERROR', errors)
     const email = (body.email as string).trim().toLowerCase()
@@ -160,6 +158,8 @@ async function handle(path: string, request: MockRequest): Promise<Response> {
   }
   if (path === '/auth/login' && method === 'POST') {
     const taiKhoan = typeof body.taiKhoan === 'string' ? body.taiKhoan.trim() : ''
+    const invalidPassword = passwordLengthError(typeof body.matKhau === 'string' ? body.matKhau : '')
+    if (invalidPassword) return failure(400, invalidPassword, 'VALIDATION_ERROR', { matKhau: [invalidPassword] })
     const matches = data.accounts.filter((item) => item.user.email.toLowerCase() === taiKhoan.toLowerCase() || (item.user.maSoSinhVien && item.user.maSoSinhVien === taiKhoan))
     const account = matches.length === 1 ? matches[0] : undefined
     if (!taiKhoan || !account || typeof body.matKhau !== 'string' || await hashPassword(body.matKhau, account.salt) !== account.passwordHash) return failure(401, 'Sai tài khoản hoặc mật khẩu.', 'INVALID_CREDENTIALS')
@@ -260,7 +260,7 @@ async function handle(path: string, request: MockRequest): Promise<Response> {
   }
   if (path === '/users/me/change-password' && method === 'POST') {
     if (typeof body.matKhauHienTai !== 'string' || await hashPassword(body.matKhauHienTai, account.salt) !== account.passwordHash) return failure(401, 'Thông tin xác thực không hợp lệ.', 'INVALID_CREDENTIALS')
-    const invalidPassword = passwordError(body.matKhauMoi)
+    const invalidPassword = passwordLengthError(typeof body.matKhauMoi === 'string' ? body.matKhauMoi : '')
     if (invalidPassword) return failure(400, invalidPassword, 'VALIDATION_ERROR', { matKhauMoi: [invalidPassword] })
     const salt = randomHex(), passwordHash = await hashPassword(body.matKhauMoi as string, salt)
     abortIfNeeded(request.signal)

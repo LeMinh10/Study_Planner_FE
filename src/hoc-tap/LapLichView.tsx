@@ -68,6 +68,14 @@ export function LapLichView() {
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(Date.now)
   const formRef = useRef<HTMLFormElement>(null)
+  const warningsRef = useRef<HTMLElement>(null)
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (!showResults) return
+    const heading = resultHeadingRef.current
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'nearest' })
+  }, [showResults])
   const scope = JSON.stringify([c.hocKy, c.monHoc])
   const taskIds = useMemo(() => taskSelection?.scope === scope ? taskSelection.ids : new Set<number>(), [taskSelection, scope])
   const choiceKey = JSON.stringify([scope, search, choiceRetry, c.revision])
@@ -188,10 +196,9 @@ export function LapLichView() {
   return <section className="ht-study-view ht-study-planning">
     {notice && <p role="status" className="ht-note">{notice}</p>}{error && <p role="alert" className="ht-error">{error}</p>}
     <PlanningSteps step={showResults || pending ? 2 : 1} />
-    <header className="ht-planning-heading"><div><h2>{showResults ? 'Chọn lịch muốn lưu' : 'Thiết lập lịch gợi ý'}</h2></div>
+    <header className="ht-planning-heading"><div><h2 ref={resultHeadingRef} tabIndex={-1}>{showResults ? 'Xem và chọn phiên tự học' : 'Thiết lập lịch gợi ý'}</h2></div>
     </header>
-    {!showResults && !pending && <p className="ht-study-caption">Chọn khoảng ngày và nhiệm vụ. Bước tiếp theo sẽ cho bạn xem lịch trước khi lưu.</p>}
-    {!showResults && preview && <button type="button" onClick={() => setShowResults(true)}>Xem lại lịch đề xuất</button>}
+    {!showResults && preview && <div className="ht-plan-revisit"><button type="button" onClick={() => setShowResults(true)}>Xem lại lịch đề xuất</button></div>}
     <form hidden={showResults || !!pending} ref={formRef} onChange={() => { if (!pending) setPreview(null) }} onSubmit={async event => {
       event.preventDefault()
       if (pending || busy || (specificTasks && !taskIds.size)) return
@@ -211,43 +218,58 @@ export function LapLichView() {
       finally { setBusy(false) }
     }}>
       <fieldset disabled={busy || !!pending} className="ht-plan-form">
-        <fieldset className="ht-study-task-scope ht-plan-block">
-          <legend>Nhiệm vụ đưa vào lịch</legend>
-          <p className="ht-study-caption">Nhập thời lượng dự kiến cho nhiệm vụ cần học. <button type="button" onClick={() => c.moTab('tasks', { returnToPlanning: true })}>Tạo hoặc sửa nhiệm vụ</button></p>
-          <div className="ht-study-choices">
-            <label className="ht-study-choice"><input type="radio" name="phamVi" checked={!specificTasks} onChange={() => setSpecificTasks(false)} />Tất cả nhiệm vụ phù hợp</label>
-            <label className="ht-study-choice"><input type="radio" name="phamVi" checked={specificTasks} onChange={() => setSpecificTasks(true)} />Chọn nhiệm vụ</label>
+        <div className="ht-plan-setup-grid">
+          <div className="ht-plan-parameters">
+            <fieldset className="ht-plan-block"><legend>Thời gian lập lịch</legend><div className="ht-study-form-dates">
+              <label>Ngày bắt đầu<input name="ngayBatDau" type="date" required min={ngay(Date.now(), c.zone)} value={startDate} onChange={e => setStartDate(e.target.value)} /></label>
+              <label>Số ngày<input name="soNgay" type="number" required min={1} max={31} value={days} onChange={e => setDays(e.target.value)} /></label>
+            </div></fieldset>
+            <fieldset className="ht-study-task-scope ht-plan-block">
+              <legend>Cách xếp phiên</legend>
+              <div className="ht-study-choices">
+                <label className="ht-study-choice"><input type="radio" name="cachLapKeHoach" checked={!replaceFuture} onChange={() => { setReplaceFuture(false); setPreview(null) }} />Tạo thêm lịch</label>
+                <label className="ht-study-choice"><input type="radio" name="cachLapKeHoach" checked={replaceFuture} onChange={() => { setReplaceFuture(true); setPreview(null) }} />Cập nhật phần chưa học</label>
+              </div>
+              <p className="ht-study-caption">{replaceFuture ? 'Xếp lại các phiên chưa bắt đầu trong khoảng ngày đã chọn.' : 'Giữ các phiên đã đặt và xếp thêm phần thời lượng còn thiếu.'}</p>
+            </fieldset>
           </div>
-          {specificTasks && <div className="ht-study-picker">
-            <label>Tìm nhiệm vụ<input type="search" value={search} maxLength={200} onChange={e => setSearch(e.target.value)} placeholder="Nhập tên nhiệm vụ" /></label>
-            <div className="ht-study-toolbar">
-              <span aria-live="polite">Đã chọn {taskIds.size} nhiệm vụ</span>
-              {taskIds.size > 0 && <button type="button" onClick={() => setTaskSelection(null)}>Bỏ chọn tất cả</button>}
+          <fieldset className="ht-study-task-scope ht-plan-block">
+            <legend>Nhiệm vụ đưa vào lịch</legend>
+            <div className="ht-study-choices">
+              <label className="ht-study-choice"><input type="radio" name="phamVi" checked={!specificTasks} onChange={() => setSpecificTasks(false)} />Tất cả nhiệm vụ phù hợp</label>
+              <label className="ht-study-choice"><input type="radio" name="phamVi" checked={specificTasks} onChange={() => setSpecificTasks(true)} />Chọn nhiệm vụ</label>
             </div>
-            {!choices && <p className="ht-study-caption" role="status">Đang tìm nhiệm vụ…</p>}
-            {choices?.error && <div className="ht-error" role="alert">{choices.error} <button type="button" onClick={() => setChoiceRetry(value => value + 1)}>Thử lại</button></div>}
-            {choices?.tasks?.length === 0 && <p className="ht-study-caption">Không tìm thấy nhiệm vụ</p>}
-            {!!choices?.tasks?.length && <div className="ht-study-task-options">
-              {choices.tasks.map(task => <label className="ht-study-choice" key={task.ma}>
-                <input type="checkbox" checked={taskIds.has(task.ma)} onChange={e => {
-                  const next = new Set(taskIds)
-                  if (e.target.checked) next.add(task.ma)
-                  else next.delete(task.ma)
-                  setTaskSelection({ scope, ids: next })
-                }} />
-                <span>{task.tieuDe}</span>
-              </label>)}
+            {specificTasks && <div className="ht-study-picker">
+              <label>Tìm nhiệm vụ<input type="search" value={search} maxLength={200} onChange={e => setSearch(e.target.value)} placeholder="Nhập tên nhiệm vụ" /></label>
+              <div className="ht-study-toolbar">
+                <span aria-live="polite">Đã chọn {taskIds.size} nhiệm vụ</span>
+                {taskIds.size > 0 && <button type="button" onClick={() => setTaskSelection(null)}>Bỏ chọn tất cả</button>}
+              </div>
+              {!choices && <p className="ht-study-caption" role="status">Đang tìm nhiệm vụ…</p>}
+              {choices?.error && <div className="ht-error" role="alert">{choices.error} <button type="button" onClick={() => setChoiceRetry(value => value + 1)}>Thử lại</button></div>}
+              {choices?.tasks?.length === 0 && <p className="ht-study-caption">Không tìm thấy nhiệm vụ</p>}
+              {!!choices?.tasks?.length && <div className="ht-study-task-options">
+                {choices.tasks.map(task => <label className="ht-study-choice" key={task.ma}>
+                  <input type="checkbox" checked={taskIds.has(task.ma)} onChange={e => {
+                    const next = new Set(taskIds)
+                    if (e.target.checked) next.add(task.ma)
+                    else next.delete(task.ma)
+                    setTaskSelection({ scope, ids: next })
+                  }} />
+                  <span className="ht-plan-task-label">
+                    <strong>{task.tieuDe}</strong>
+                    <small>{task.coNhiemVuCon ? 'Có bước nhỏ' : task.thoiLuongDuKienPhut == null ? 'Chưa có thời lượng dự kiến' : 'Dự kiến ' + task.thoiLuongDuKienPhut + ' phút'}
+                      {task.hanHieuLuc && ' · Hạn ' + hienGio(task.hanHieuLuc, c.zone)}</small>
+                  </span>
+                </label>)}
+              </div>}
             </div>}
-          </div>}
-        </fieldset>
-        <fieldset className="ht-plan-block"><legend>Khoảng thời gian lập lịch</legend><div className="ht-study-form-dates">
-          <label>Ngày bắt đầu<input name="ngayBatDau" type="date" required min={ngay(Date.now(), c.zone)} value={startDate} onChange={e => setStartDate(e.target.value)} /></label>
-          <label>Số ngày<input name="soNgay" type="number" required min={1} max={31} value={days} onChange={e => setDays(e.target.value)} /></label>
-        </div></fieldset>
-        <fieldset className="ht-study-task-scope ht-plan-block"><legend>Cách lập kế hoạch</legend><div className="ht-study-choices"><label className="ht-study-choice"><input type="radio" name="cachLapKeHoach" checked={!replaceFuture} onChange={() => { setReplaceFuture(false); setPreview(null) }} />Tạo thêm lịch</label><label className="ht-study-choice"><input type="radio" name="cachLapKeHoach" checked={replaceFuture} onChange={() => { setReplaceFuture(true); setPreview(null) }} />Cập nhật phần chưa học</label></div><p className="ht-study-caption">{replaceFuture ? 'Thay các phiên chưa bắt đầu trong khoảng đã chọn. Giữ phiên đang học và lịch sử đã học.' : 'Giữ lịch đã đặt, chỉ xếp thêm thời lượng còn thiếu.'}</p></fieldset>
+            <div className="ht-plan-task-action"><button type="button" onClick={() => c.moTab('tasks', { returnToPlanning: true })}>Tạo hoặc sửa nhiệm vụ</button></div>
+          </fieldset>
+        </div>
         <div className="ht-plan-links">
-          <button type="button" onClick={() => c.moTab('free', { returnToPlanning: true })}><Icon name="clock" size={22} /><span><strong>Giờ rảnh của tôi</strong><small>Chọn khoảng thời gian bạn có thể học; có thể điều chỉnh riêng một ngày.</small></span><Icon name="chevron-right" size={17} /></button>
-          <button type="button" onClick={() => c.moTab('classes', { returnToPlanning: true })}><Icon name="book" size={22} /><span><strong>Lịch học trên lớp · Tùy chọn</strong><small>Thêm buổi học để tránh xếp trùng giờ lên lớp.</small></span><Icon name="chevron-right" size={17} /></button>
+          <button type="button" onClick={() => c.moTab('free', { returnToPlanning: true })}><Icon name="clock" size={22} /><span><strong>Giờ rảnh của tôi</strong><small>Chỉnh khung giờ có thể tự học</small></span><Icon name="chevron-right" size={17} /></button>
+          <button type="button" onClick={() => c.moTab('classes', { returnToPlanning: true })}><Icon name="book" size={22} /><span><strong>Lịch học trên lớp · Tùy chọn</strong><small>Tránh trùng giờ lên lớp</small></span><Icon name="chevron-right" size={17} /></button>
           <button type="button" data-planning-settings onClick={openSettings}><Icon name="layers" size={22} /><span><strong>Cấu hình học và nghỉ</strong><small>{settings.data ? `${settings.data.phienHocPhut} phút học · ${settings.data.nghiGiuaPhienPhut} phút nghỉ · Tối đa ${settings.data.gioiHanHocMoiNgayPhut} phút/ngày` : 'Xem và điều chỉnh thời lượng học, nghỉ và giới hạn mỗi ngày.'}</small></span><Icon name="chevron-right" size={17} /></button>
         </div>
         <div className="ht-study-form-actions">
@@ -260,13 +282,13 @@ export function LapLichView() {
     }}>Đã kiểm tra lịch, bỏ yêu cầu chờ</button></div>}
     {preview && (showResults || pending) && <section className="ht-study-results">
       {!pending && <button type="button" disabled={busy} onClick={() => setShowResults(false)}>← Chỉnh thông tin lập lịch</button>}
-      {!!preview.maPhienThayThe?.length && <p className="ht-replan-summary">Khi lưu, {preview.maPhienThayThe.length} phiên chưa bắt đầu sẽ được thay bằng các phiên bạn chọn.</p>}
+      {preview.phien.length > 0 && replacementIds.length > 0 && <p className="ht-replan-summary">Khi lưu, {replacementIds.length} phiên chưa bắt đầu sẽ được thay bằng các phiên bạn chọn.</p>}
       <header className="ht-study-toolbar"><h2>Lịch đề xuất <small>({preview.phien.length} phiên · {preview.tongPhutDeXuat} phút)</small></h2><p>Dùng trước {hienGio(preview.hetHanLuc, c.zone)}</p></header>
-      <div className="ht-metrics ht-planning-metrics">{[['Cần xếp thêm', preview.tongPhutCanXep], ['Đã có lịch · Giữ lại', preview.tongPhutDaDat], ['Được đề xuất', preview.tongPhutDeXuat], ['Đang chọn để lưu', selectedMinutes], ['Còn chưa xếp sau khi lưu', remainingMinutes]].map(([name, minutes]) => <div key={name}><strong>{minutes} phút</strong><span>{name}</span></div>)}</div>
-      {!!replacementIds.length && <SessionReviewList title="Các phiên cũ sẽ được thay thế" rows={replacements} zone={c.zone} />}
+      <div className="ht-metrics ht-planning-metrics" aria-live="polite">{[['Đang chọn để lưu', selectedMinutes], ['Đã có lịch · Giữ lại', preview.tongPhutDaDat], ['Còn chưa xếp sau khi lưu', remainingMinutes]].map(([name, minutes]) => <div key={name}><strong>{minutes} phút</strong><span>{name}</span></div>)}</div>
+      {preview.phien.length > 0 && replacementIds.length > 0 && <SessionReviewList title="Các phiên cũ sẽ được thay thế" rows={replacements} zone={c.zone} />}
       {replacementDetailsMissing && <p className="ht-error" role="alert">Chưa tải đủ thông tin các phiên sẽ thay. Hãy tạo lại gợi ý trước khi áp dụng. <button type="button" onClick={taoLaiGoiY}>Tạo lại gợi ý</button></p>}
-      <p className="ht-study-caption" aria-live="polite">Chỉ các phiên được chọn mới được lưu.{preview.canhBao.length > 0 && ' Xem các việc cần kiểm tra ở bên dưới.'}</p>
-      <details className="ht-planning-calculation"><summary>Thông tin tính lịch</summary><p>Các nhiệm vụ đủ điều kiện còn {preview.tongPhutCanXep} phút cần xếp. Đã có {preview.tongPhutDaDat} phút trong lịch được giữ lại, có thể gồm cả phiên ngoài khoảng ngày đang chọn. Các phiên sẽ thay thế không tính vào số phút giữ lại. Phần chưa xếp bằng phút cần xếp thêm trừ phút đang chọn. Nhiệm vụ thiếu ước lượng hoặc không đủ điều kiện được báo riêng bên dưới.</p>
+      {preview.phien.length > 0 && <p className="ht-study-caption">Chỉ các phiên bạn đánh dấu được lưu.</p>}
+      <details className="ht-planning-calculation"><summary>Chi tiết cách tính thời lượng</summary><p>Cần xếp thêm {preview.tongPhutCanXep} phút, đã đề xuất {preview.tongPhutDeXuat} phút. Thời lượng giữ lại có thể gồm phiên ngoài khoảng ngày đang chọn. Các phiên sẽ thay thế không tính vào thời lượng giữ lại. Phần chưa xếp là thời lượng cần xếp thêm trừ phần đang chọn để lưu.</p>
         {preview.cauHinhHoc && <p className="ht-study-caption">Mỗi phiên tối đa {preview.cauHinhHoc.phienHocPhut} phút · nghỉ {preview.cauHinhHoc.nghiGiuaPhienPhut} phút · tối đa {preview.cauHinhHoc.gioiHanHocMoiNgayPhut} phút/ngày.</p>}
         {!pending && <button type="button" disabled={busy} onClick={openSettings}>Cài đặt học và nghỉ</button>}
       </details>
@@ -295,39 +317,80 @@ export function LapLichView() {
         const phien = preview.phien.filter((_, i) => selected.has(i)).map(p => ({ maNhiemVu: p.maNhiemVu, batDauDuKien: p.batDauDuKien, ketThucDuKien: p.ketThucDuKien }))
         void apply({ key: crypto.randomUUID(), body: { tokenPreview: preview.tokenPreview, phien }, preview, filters: previewFilters })
       }}>Áp dụng {selected.size} phiên đã chọn</button></div>}
-      {remainingMinutes > 0 && preview.phien.length > 0 && <div className="ht-plan-shortage" role="status"><Icon name="clock" size={20} /><span><strong>Còn {remainingMinutes} phút chưa xếp</strong><small>{unselectedMinutes > 0 ? `Bạn đang bỏ chọn ${unselectedMinutes} phút trong lịch đề xuất. Chọn thêm phiên nếu phù hợp.` : 'Bạn có thể xem nguyên nhân hoặc quay lại điều chỉnh khoảng ngày và giờ rảnh.'}</small></span><button type="button" onClick={() => { const details = document.querySelector<HTMLDetailsElement>('.ht-study-warnings'); if (details) { details.open = true; details.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) } else setShowResults(false) }}>{preview.canhBao.length ? 'Xem chi tiết' : 'Điều chỉnh'}</button></div>}
-      {!preview.phien.length && <div className="ht-study-empty"><strong>Chưa tìm được phiên phù hợp</strong>
-        {!preview.canhBao.length && <p>Thử đổi khoảng ngày hoặc chọn nhiệm vụ khác.</p>}
-      </div>}
-      {[...proposalDays].map(([day, indices]) => <section className="ht-study-day" key={day}>
-        <h3>{ngayDeXuat.format(new Date(day + 'T12:00Z'))}</h3>
-        <div className="ht-study-list">
-          {indices.map(index => {
-            const row = preview.phien[index]
-            return <article className="ht-proposal ht-proposal-detail-row" key={index}>
-              <input type="checkbox" aria-label={`Chọn ${row.tieuDe}, ${gioNhap(row.batDauDuKien, c.zone).slice(11)}`} disabled={busy || !!pending} checked={selected.has(index)} onChange={e => {
-                const checked = e.target.checked
-                setError('')
-                setSelected(old => { const next = new Set(old); if (checked) next.add(index); else next.delete(index); return next })
-              }} />
-              <time dateTime={row.batDauDuKien}>{gioNhap(row.batDauDuKien, c.zone).slice(11)}–{gioNhap(row.ketThucDuKien, c.zone).slice(11)}</time>
-              <div className="ht-proposal-text"><strong>{row.tieuDe}</strong><small>{phutTrongPhien(row)} phút{phutTrongPhien(row) < 15 ? ' · Phần cuối nhiệm vụ' : ''}{!pending && Date.parse(row.batDauDuKien) < now ? ' · Đã qua giờ' : ''}</small></div>
-              <button type="button" className="ht-proposal-info" aria-label={`Vì sao xếp phiên ${index + 1}?`} onClick={() => c.modal(<ProposalDetails row={row} />)}><Icon name="eye" size={16} /></button>
-            </article>
-          })}
+      {remainingMinutes > 0 && preview.phien.length > 0 && <div className="ht-plan-shortage" role="status"><Icon name="clock" size={20} /><span><strong>Còn {remainingMinutes} phút chưa xếp</strong><small>{unselectedMinutes > 0 ? `Bạn đang bỏ chọn ${unselectedMinutes} phút trong lịch đề xuất. Chọn thêm phiên nếu phù hợp.` : 'Bạn có thể xem nguyên nhân hoặc quay lại điều chỉnh khoảng ngày và giờ rảnh.'}</small></span><button type="button" onClick={() => { const warnings = warningsRef.current; if (warnings) { warnings.focus({ preventScroll: true }); warnings.scrollIntoView({ block: 'nearest' }) } else setShowResults(false) }}>{preview.canhBao.length ? 'Xem chi tiết' : 'Điều chỉnh'}</button></div>}
+      <div className={preview.canhBao.length ? "ht-planning-review-grid" : undefined} data-has-proposals={preview.phien.length > 0}>
+        <div className="ht-planning-proposals">
+          {!preview.phien.length && <div className="ht-study-empty"><strong>Chưa tìm được phiên phù hợp</strong>
+            {!preview.canhBao.length && <p>Thử đổi khoảng ngày hoặc chọn nhiệm vụ khác.</p>}
+          </div>}
+          {[...proposalDays].map(([day, indices]) => <section className="ht-study-day" key={day}>
+            <h3>{ngayDeXuat.format(new Date(day + 'T12:00Z'))}</h3>
+            <div className="ht-study-list">
+              {indices.map(index => {
+                const row = preview.phien[index]
+                return <article className="ht-proposal ht-proposal-detail-row" key={index}>
+                  <input type="checkbox" aria-label={`Chọn ${row.tieuDe}, ${gioNhap(row.batDauDuKien, c.zone).slice(11)}`} disabled={busy || !!pending} checked={selected.has(index)} onChange={e => {
+                    const checked = e.target.checked
+                    setError('')
+                    setSelected(old => { const next = new Set(old); if (checked) next.add(index); else next.delete(index); return next })
+                  }} />
+                  <time dateTime={row.batDauDuKien}>{gioNhap(row.batDauDuKien, c.zone).slice(11)}–{gioNhap(row.ketThucDuKien, c.zone).slice(11)}</time>
+                  <div className="ht-proposal-text"><strong>{row.tieuDe}</strong><small>{phutTrongPhien(row)} phút{phutTrongPhien(row) < 15 ? ' · Phần cuối nhiệm vụ' : ''}{!pending && Date.parse(row.batDauDuKien) < now ? ' · Đã qua giờ' : ''}</small></div>
+                  <button type="button" className="ht-proposal-info" aria-label={`Vì sao xếp phiên ${index + 1}?`} onClick={() => c.modal(<ProposalDetails row={row} />)}><Icon name="eye" size={16} /></button>
+                </article>
+              })}
+            </div>
+          </section>)}
         </div>
-      </section>)}
-      {!!preview.canhBao.length && <details className="ht-study-warnings" open={!preview.phien.length}><summary>{preview.canhBao.length} việc cần kiểm tra</summary>
-        <ul>{preview.canhBao.map((item, index) => <li key={index}>
-          <strong>{item.tieuDe}</strong><p>{item.thongBao}{item.soPhutChuaXep > 0 ? ` Còn thiếu ${item.soPhutChuaXep} phút.` : ''}</p>
-          {!pending && ['NO_AVAILABILITY', 'NO_TIME_BEFORE_DEADLINE', 'FRAGMENTED_AVAILABILITY', 'INSUFFICIENT_TIME', 'DAILY_LIMIT'].includes(item.maLyDo) && <button type="button" onClick={() => c.moTab('free', { returnToPlanning: true })}>Thêm giờ rảnh</button>}
-          {!pending && ['DAILY_LIMIT', 'INSUFFICIENT_TIME'].includes(item.maLyDo) && <button type="button" onClick={openSettings}>Kiểm tra cài đặt học</button>}
-          {!pending && ['MISSING_ESTIMATE', 'TASK_OVERDUE'].includes(item.maLyDo) && item.maNhiemVu > 0 && <button type="button" onClick={() => c.moTab('tasks', { task: item.maNhiemVu, returnToPlanning: true })}>Mở nhiệm vụ</button>}
-          {!pending && ['SESSION_NEEDS_REVIEW', 'PAST_SESSION_NEEDS_REVIEW', 'NO_AVAILABILITY', 'INSUFFICIENT_TIME'].includes(item.maLyDo) && <button type="button" onClick={() => c.moTab('sessions', { returnToPlanning: true })}>Xem phiên tự học</button>}
-        </li>)}</ul>
-      </details>}
+        {!!preview.canhBao.length && <aside className="ht-study-warnings" aria-labelledby="planning-warning-title" ref={warningsRef} tabIndex={-1}>
+          <h3 id="planning-warning-title">Việc cần kiểm tra <span>{preview.canhBao.length}</span></h3>
+          <PlanningWarnings key={preview.tokenPreview} items={preview.canhBao} openFirst={!preview.phien.length} readOnly={!!pending} openSettings={openSettings} />
+        </aside>}
+      </div>
     </section>}
   </section>
+}
+
+const warningGroups = [
+  { title: 'Phiên cần xác nhận', reasons: ['SESSION_NEEDS_REVIEW', 'PAST_SESSION_NEEDS_REVIEW'] },
+  { title: 'Thiếu thời lượng dự kiến', reasons: ['MISSING_ESTIMATE'] },
+  { title: 'Nhiệm vụ quá hạn', reasons: ['TASK_OVERDUE'] },
+  { title: 'Chưa đủ chỗ trong lịch', reasons: ['NO_AVAILABILITY', 'NO_TIME_BEFORE_DEADLINE', 'FRAGMENTED_AVAILABILITY', 'INSUFFICIENT_TIME', 'DAILY_LIMIT'] },
+  { title: 'Nhiệm vụ đã có lịch', reasons: ['ALREADY_RESERVED'] },
+]
+
+function PlanningWarnings({ items, openFirst, readOnly, openSettings }: {
+  items: GoiY['canhBao']; openFirst: boolean; readOnly: boolean; openSettings: () => void
+}) {
+  const other = 'Cần kiểm tra thêm'
+  const grouped = new Map([...warningGroups.map(group => group.title), other].map(title => [title, [] as GoiY['canhBao']]))
+  for (const item of items) {
+    const title = warningGroups.find(group => group.reasons.includes(item.maLyDo))?.title ?? other
+    grouped.get(title)?.push(item)
+  }
+  return [...grouped].filter(([, rows]) => rows.length).map(([title, rows], index) =>
+    <PlanningWarningGroup key={title} title={title} items={rows} initiallyOpen={openFirst && index === 0} readOnly={readOnly} openSettings={openSettings} />)
+}
+
+function PlanningWarningGroup({ title, items, initiallyOpen, readOnly, openSettings }: {
+  title: string; items: GoiY['canhBao']; initiallyOpen: boolean; readOnly: boolean; openSettings: () => void
+}) {
+  const c = useHocTap()
+  const [visible, setVisible] = useState(5)
+  return <details className="ht-plan-warning-group" open={initiallyOpen || undefined}>
+    <summary><strong>{title}</strong><span>{items.length}</span></summary>
+    <ul>{items.slice(0, visible).map((item, index) => <li key={index}>
+      <strong>{item.tieuDe}</strong>
+      <p>{item.thongBao}{item.soPhutChuaXep > 0 ? ' Còn thiếu ' + item.soPhutChuaXep + ' phút.' : ''}</p>
+      <div className="ht-plan-warning-actions">
+        {!readOnly && ['NO_AVAILABILITY', 'NO_TIME_BEFORE_DEADLINE', 'FRAGMENTED_AVAILABILITY', 'INSUFFICIENT_TIME', 'DAILY_LIMIT'].includes(item.maLyDo) && <button type="button" onClick={() => c.moTab('free', { returnToPlanning: true })}>Thêm giờ rảnh</button>}
+        {!readOnly && ['DAILY_LIMIT', 'INSUFFICIENT_TIME'].includes(item.maLyDo) && <button type="button" onClick={openSettings}>Kiểm tra cài đặt học</button>}
+        {!readOnly && ['MISSING_ESTIMATE', 'TASK_OVERDUE'].includes(item.maLyDo) && item.maNhiemVu > 0 && <button type="button" onClick={() => c.moTab('tasks', { task: item.maNhiemVu, returnToPlanning: true })}>Mở nhiệm vụ</button>}
+        {!readOnly && ['SESSION_NEEDS_REVIEW', 'PAST_SESSION_NEEDS_REVIEW', 'NO_AVAILABILITY', 'INSUFFICIENT_TIME'].includes(item.maLyDo) && <button type="button" onClick={() => c.moTab('sessions', { returnToPlanning: true })}>Xem phiên tự học</button>}
+      </div>
+    </li>)}</ul>
+    {visible < items.length && <button type="button" className="ht-plan-warning-more" onClick={() => setVisible(value => value + 5)}>Xem thêm {Math.min(5, items.length - visible)} mục</button>}
+  </details>
 }
 
 function PlanningSettings({ onSaved }: { onSaved: () => void }) {

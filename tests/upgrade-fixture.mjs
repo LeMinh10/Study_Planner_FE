@@ -68,6 +68,7 @@ export function createPlanningUpgradeFixture({ envelope, bump, tasks, windows, a
       const canhBao = body.soNgay === 5 ? [
         { maNhiemVu: task.ma, tieuDe: task.tieuDe, maLyDo: 'MISSING_ESTIMATE', thongBao: 'Chưa nhập thời lượng dự kiến.', soPhutChuaXep: 0 },
         { maNhiemVu: task.ma, tieuDe: task.tieuDe, maLyDo: 'NO_AVAILABILITY', thongBao: 'Không có giờ rảnh khả dụng trong khoảng chọn.', soPhutChuaXep: 20 },
+        ...Array.from({ length: 6 }, (_, i) => ({ maNhiemVu: 1000 + i, tieuDe: 'Nhiệm vụ quá hạn ' + (i + 1), maLyDo: 'TASK_OVERDUE', thongBao: 'Hãy cập nhật hạn trước khi lập lịch.', soPhutChuaXep: 0 })),
       ] : []
       if (canhBao.length) phien.length = 0
       const replacements = body.capNhatKeHoach ? sessions().filter(row => row.trangThai === 'Planned' && row.maNhiemVu === task.ma).map(row => row.ma) : []

@@ -168,13 +168,13 @@ test('mock registration follows backend password and field length limits', async
   assert.equal((await register({ ...registration, maSoSinhVien: 'S'.repeat(51) })).status, 400)
   assert.equal((await register({ ...registration, hoTen: 'A'.repeat(201) })).status, 400)
   assert.equal((await register({ ...registration, matKhau: ' '.repeat(8) })).status, 400)
-  assert.equal((await register({ ...registration, matKhau: 'A'.repeat(129) })).status, 400)
+  assert.equal((await register({ ...registration, matKhau: 'A'.repeat(21) })).status, 400)
   assert.equal((await register({ ...registration, matKhau: '12345678', hoTen: 'A'.repeat(200) })).status, 201)
 })
 
 test('passwords containing quotes and spaces survive registration, login and password change unchanged', async () => {
-  const original = ' Aa1!\'"`‘’“” mật khẩu '
-  const updated = ' New2@#\'"`‘’“” mật khẩu '
+  const original = ' Aa1!\'"`‘’“” mật '
+  const updated = ' New2@#\'"`‘’“” mật '
   assert.equal((await register({ ...registration, matKhau: original, maSoSinhVien: 'SV_001', email: 'student-name+tag@example.com' })).status, 201)
   const first = await session('SV_001', original)
   assert.equal((await login('SV_001', original.trim())).status, 401)

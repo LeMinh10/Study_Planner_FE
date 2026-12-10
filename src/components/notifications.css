@@ -1,4 +1,38 @@
 .student-app .student-notifications .student-notification-popup { width: 380px; max-height: calc(100dvh - 90px); overflow-y: auto; }
+
+.task-reminder-popup {
+  position: fixed;
+  z-index: 70;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  width: min(390px, calc(100% - max(16px, env(safe-area-inset-right)) - max(16px, env(safe-area-inset-left))));
+  box-sizing: border-box;
+  padding: 16px;
+  color: #192641;
+  background: #fff;
+  border: 1px solid #dbe2f2;
+  border-top: 3px solid #4a5de3;
+  border-radius: 16px;
+  box-shadow: 0 16px 44px #182b5829, 0 2px 8px #182b5810;
+  overflow-wrap: anywhere;
+}
+.task-reminder-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.task-reminder-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #eef0ff; color: #394bc5; }
+.task-reminder-popup p { margin: 0; }
+.task-reminder-title { color: #3e4e9d; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.task-reminder-content strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 3px 0 5px; font-size: 16px; line-height: 1.35; }
+.task-reminder-due { display: flex; align-items: center; gap: 5px; color: #53637e; font-size: 12px; line-height: 1.5; }
+.task-reminder-due svg { flex: none; }
+.task-reminder-close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #53637e; cursor: pointer; }
+.task-reminder-close:hover:not(:disabled) { background: #eff2f8; color: #192641; }
+.task-reminder-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e9edf6; }
+.task-reminder-actions button { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 7px 11px; border: 1px solid #dbe2f2; border-radius: 9px; background: #fff; color: #34456b; font-size: 13px; font-weight: 650; cursor: pointer; }
+.task-reminder-actions button:hover:not(:disabled) { background: #f0f3ff; }
+.task-reminder-actions .task-reminder-view { border-color: #4154d5; background: #4154d5; color: #fff; }
+.task-reminder-actions .task-reminder-view:hover:not(:disabled) { border-color: #3446bb; background: #3446bb; }
+.task-reminder-close:disabled, .task-reminder-actions button:disabled { opacity: .55; cursor: default; }
+.task-reminder-popup button:focus-visible { outline: 2px solid #4154d5; outline-offset: 2px; }
+.task-reminder-popup .task-reminder-error { margin-top: 10px; color: #a13d37; font-size: 12px; }
 .student-app .notification-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .notification-toolbar > div { display: flex; gap: 4px; }
 .notification-toolbar button, .notification-pagination button, .notification-error button { padding: 5px 7px; border: 0; border-radius: 3px; background: transparent; color: #526d8d; font-size: 11px; }

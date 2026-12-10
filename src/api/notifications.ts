@@ -9,6 +9,7 @@ export interface NotificationItem {
 export interface NotificationInbox {
   danhSach: NotificationItem[]; trang: number; kichThuocTrang: number; tongSo: number
   tongChuaDoc: number; muiGio: string; docDenLuc: string
+  nhacMoi: NotificationItem[]
 }
 function invalid(): never { throw new ApiError('Dữ liệu thông báo chưa hợp lệ. Vui lòng thử lại.') }
 const integer = (v: unknown, min = 0): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= min
@@ -21,16 +22,19 @@ export function parseInbox(value: unknown): NotificationInbox {
     !integer(body.tongSo) || !integer(body.tongChuaDoc) || !timestamp(body.docDenLuc) || typeof body.muiGio !== 'string' ||
     body.danhSach.length > body.kichThuocTrang || body.danhSach.length > body.tongSo) return invalid()
   try { new Intl.DateTimeFormat('vi-VN', { timeZone: body.muiGio }) } catch { return invalid() }
-  const rows = body.danhSach.map((value) => {
+  const recent = body.nhacMoi ?? []
+  if (!Array.isArray(recent) || recent.length > 10) return invalid()
+  const parseItem = (value: unknown): NotificationItem => {
     const row = record(value)
     if (!integer(row.ma, 1) || !integer(row.maNhiemVu, 1) || !nullableId(row.maHocKy) || !nullableId(row.maMonHoc) ||
       ![row.tieuDe, row.tenNhiemVu, row.noiDung].every(x => typeof x === 'string') || ![row.tenHocKy, row.tenMonHoc].every(nullableText) ||
       !(row.hanHieuLuc === null || timestamp(row.hanHieuLuc)) || !timestamp(row.ngayPhat) ||
       !(row.ngayDoc === null || timestamp(row.ngayDoc)) || typeof row.quaHan !== 'boolean' || typeof row.daHoanThanh !== 'boolean') return invalid()
     return row as unknown as NotificationItem
-  })
+  }
+  const rows = body.danhSach.map(parseItem)
   if (new Set(rows.map(x => x.ma)).size !== rows.length) return invalid()
-  return { ...body, danhSach: rows } as unknown as NotificationInbox
+  return { ...body, danhSach: rows, nhacMoi: recent.map(parseItem) } as unknown as NotificationInbox
 }
 export async function loadNotifications(token: string, unread: boolean, page: number, signal?: AbortSignal) {
   if (!integer(page, 1)) return invalid()

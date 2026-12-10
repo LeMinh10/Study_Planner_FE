@@ -617,7 +617,7 @@ try {
     await runReminderChecks({ origin, cdp, evaluate, waitFor, click, button, calls, errors, settingsFixture: planningFixture.controls })
   } else if (process.env.CORE_PLANNING_ONLY === '1') {
     sessions.push({ ma: 900, maNhiemVu: 4, batDauDuKien: tomorrow + 'T12:00:00Z', ketThucDuKien: tomorrow + 'T12:25:00Z', trangThai: 'Planned' })
-    await runPlanningUpgradeChecks({ origin, cdp, evaluate, waitFor, click, button, field, tasks, calls, errors })
+    await runPlanningUpgradeChecks({ origin, cdp, evaluate, waitFor, click, button, field, tasks, calls, errors, availability })
   } else if (process.env.CORE_PROGRESS_ONLY === '1') {
     await runTaskProgressChecks({ origin, cdp, evaluate, waitFor, click, button, field, submit, tasks, calls, errors })
   } else if (process.env.CORE_FOCUS_ONLY === '1') {
@@ -628,8 +628,10 @@ try {
     sessions = [{ ma: 999, maNhiemVu: task.ma, batDauDuKien: tomorrow + 'T10:00:00Z', ketThucDuKien: tomorrow + 'T10:50:00Z', trangThai: 'Planned' }]
     await cdp('Page.navigate', { url: origin + '/tasks?tab=sessions' })
     await waitFor('!!document.querySelector(".ht-item[data-session-id]")')
+    assert(await evaluate('document.querySelector(".ht-session-statuses").parentElement === document.querySelector(".ht-study-view")'), 'Status filters form their own row under the toolbar')
     await click('[data-session-status=Completed]')
     await waitFor('!document.querySelector(".ht-item[data-session-id]") && document.body.innerText.includes("Chưa có phiên trong nhóm này")')
+    assert(await evaluate('document.querySelector(".ht-study-empty").parentElement === document.querySelector(".ht-study-view")'), 'The empty state is displayed below the filters')
     await cdp('Page.reload')
     await waitFor('document.querySelector("[data-session-status=Completed]")?.getAttribute("aria-pressed") === "true"')
     await button('Xem tất cả phiên')

@@ -28,6 +28,7 @@ const nhanThayDoi: Record<string, string> = {
   loai: 'Đã đổi loại công việc',
   thoiLuongDuKienPhut: 'Đã đổi thời gian ước lượng',
   nhacTruocGio: 'Đã đổi nhắc hạn',
+  mocNhacTruocPhut: 'Đã đổi các mốc nhắc hạn',
 }
 const kichThuocTrang = 15
 const dinhDangNgay = new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC', dateStyle: 'full' })

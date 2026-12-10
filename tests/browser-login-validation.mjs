@@ -20,7 +20,7 @@ export async function runLoginValidationChecks({ go, input, click, waitFor, eval
     assert.equal(await evaluate('document.activeElement.name'), 'taiKhoan')
     assert.equal(await evaluate('document.querySelector("input[name=taiKhoan]").value'), account)
   }
-  for (const value of ['', '        ', 'a'.repeat(129)]) {
+  for (const value of ['', '        ', 'a'.repeat(21), 'short']) {
     await input('taiKhoan', 'an@example.com'); await input('password', value)
     await click('button[type="submit"]')
     await waitFor('!!document.querySelector("#login-password-error")')
@@ -45,7 +45,7 @@ export async function runLoginValidationChecks({ go, input, click, waitFor, eval
   assert.equal(await evaluate('document.querySelector("input[name=password]").type'), 'password')
   assert.equal(count(), initial + 1, 'Toggling visibility must not submit the form')
   assert.equal(await evaluate('sessionStorage.getItem("studyplanner.auth.v1")'), null)
-  for (const [account, currentPassword] of [['an@example.com', 'wrong-password'], ['unknown@example.com', password], ['SV_01', password], ['first-last+tag@example.com', password], ['an@example.com', 'short']]) {
+  for (const [account, currentPassword] of [['an@example.com', 'wrong-password'], ['unknown@example.com', password], ['SV_01', password], ['first-last+tag@example.com', password]]) {
     await input('taiKhoan', account); await input('password', currentPassword)
     await click('button[type="submit"]')
     await waitFor('document.querySelector(".auth-error")?.textContent === "Sai tài khoản hoặc mật khẩu."')
@@ -61,7 +61,7 @@ export async function runLoginValidationChecks({ go, input, click, waitFor, eval
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' })
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 })
   await waitFor('location.pathname === "/today"')
-  assert.equal(count(), initial + 8)
+  assert.equal(count(), initial + 7)
   assert.deepEqual(calls.filter((call) => call.route === '/api/v1/auth/login').at(-1).body, { taiKhoan: 'an@example.com', matKhau: password })
   assert.deepEqual(errors, [])
   console.log('PASS: login validation, MSSV underscore, email punctuation, unchanged passwords, visibility toggle, server field errors and Enter submission.')

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { calendarPreferencesKey, readCalendarPreferences } from './calendarPreferences'
@@ -44,6 +44,13 @@ export function LichView({ tab, studyBatch, scheduleDate }: { tab: string; study
   const [params, setParams] = useSearchParams()
   const sessionStatus = params.get('sessionStatus') ?? 'all'
   const [freePresentation, setFreePresentation] = useState<'week' | 'list'>('week')
+  const [openFreeDay, setOpenFreeDay] = useState<number | null>(null)
+  const openFreeGroup = useRef<HTMLDetailsElement>(null)
+  useLayoutEffect(() => {
+    if (tab === 'free' && freePresentation === 'week' && openFreeDay !== null) {
+      openFreeGroup.current?.querySelector('summary')?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [tab, freePresentation, openFreeDay])
   const [date, setDate] = useState(() => scheduleDate ?? ngay(Date.now(), c.zone))
   const calendar = tab === 'calendar'
   const [mode, setMode] = useState(tab === 'sessions' ? 'period' : preferences.mode)
@@ -144,6 +151,8 @@ export function LichView({ tab, studyBatch, scheduleDate }: { tab: string; study
     }
   }
   const today = ngay(Date.now(), c.zone)
+  const currentFree = theoThu(free.filter(row => row.dangSuDung && row.ngayKetThuc >= today))
+  const inactiveFree = theoThu(free.filter(row => !row.dangSuDung || row.ngayKetThuc < today))
   function openDay(day: string) {
     setDate(day)
     setMode('day')
@@ -177,14 +186,17 @@ export function LichView({ tab, studyBatch, scheduleDate }: { tab: string; study
       ? <DatPhien baseline={baseline} task={c.nhiemVuXemPhien ?? undefined} />
       : <SuaLich kind={tab === 'free' ? 'free' : 'classes'} baseline={baseline} />)
   }}>{tab === 'free' ? '+ Thêm giờ rảnh' : tab === 'sessions' ? '+ Đặt phiên tự học' : '+ Thêm buổi học'}</button>
-  function freeRow(row: GioRanh) { return <article className="ht-item ht-study-row" key={row.ma}>
+  function freeRow(row: GioRanh, grouped = false) {
+    const expired = row.ngayKetThuc < today
+    const status = expired ? 'Hết hiệu lực' : !row.dangSuDung ? 'Đã tắt' : row.ngayBatDau > today ? 'Sắp áp dụng' : null
+    return <article className="ht-item ht-study-row" key={row.ma}>
         <div className="ht-study-row-main">
-          <strong>{thu[row.thuTrongTuan - 1]} · {row.gioBatDau.slice(0, 5)}–{row.gioKetThuc.slice(0, 5)}</strong>
-          <p>{ngayLich(row.ngayBatDau)} – {ngayLich(row.ngayKetThuc)}</p>
+          <strong>{!grouped && thu[row.thuTrongTuan - 1] + ' · '}{row.gioBatDau.slice(0, 5)}–{row.gioKetThuc.slice(0, 5)}</strong>
+          <p>Áp dụng từ {ngayLich(row.ngayBatDau)} đến {ngayLich(row.ngayKetThuc)}</p>
         </div>
-        <span className="ht-study-badge" data-tone={row.dangSuDung ? 'done' : undefined}>{row.dangSuDung ? 'Đang dùng' : 'Đã tắt'}</span>
+        {status && <span className="ht-study-badge">{status}</span>}
         <div className="ht-study-row-actions">
-          <button type="button" onClick={() => c.modal(<SuaLich row={row} kind="free" baseline={baseline!} />)}>Sửa lịch lặp</button><button type="button" onClick={() => c.modal(<NgoaiLeGioRanh row={row} />)}>Điều chỉnh một ngày</button>
+          <button type="button" onClick={() => c.modal(<SuaLich row={row} kind="free" baseline={baseline!} />)}>Sửa lịch lặp</button>{!expired && <button type="button" onClick={() => c.modal(<NgoaiLeGioRanh row={row} />)}>Điều chỉnh một ngày</button>}
           <button type="button" className="ht-danger" onClick={() => void c.run(async () => {
             if (!await xacNhan({ tieuDe: 'Xóa giờ rảnh?', noiDung: `Xóa khung giờ rảnh ${thu[row.thuTrongTuan - 1]}, ${row.gioBatDau.slice(0, 5)}–${row.gioKetThuc.slice(0, 5)}?`, nguyHiem: true, nhanXacNhan: 'Xóa giờ rảnh' })) return
             const result = await thayDoi(c.token, `/availability-windows/${row.ma}`, 'DELETE', undefined, baseline!, { path: '/calendar/change-preview', body: { loai: 'GioRanh', ma: row.ma, xoa: true } })
@@ -233,8 +245,6 @@ export function LichView({ tab, studyBatch, scheduleDate }: { tab: string; study
           : c.subjects.find(s => s.id === c.monHoc)?.name || 'Buổi học theo môn'}</strong>}
       <div className="ht-calendar-actions">
         {tab === 'sessions' && <>
-      {!studyBatch && <div className="ht-session-statuses" role="group" aria-label="Trạng thái phiên tự học">{Object.entries(statusLabels).map(([key, label]) => <button key={key} type="button" data-session-status={key} aria-pressed={sessionStatus === key} onClick={() => filterSessions(key)}>{label}<small>{key === 'all' ? sessions.length : sessions.filter(row => row.trangThai === key).length}</small></button>)}</div>}
-      {!!sessions.length && !filteredSessions.length && <div className="ht-study-empty"><strong>Chưa có phiên trong nhóm này</strong><button type="button" onClick={() => filterSessions('all')}>Xem tất cả phiên</button></div>}
           {dateNavigation}
           <select aria-label="Chế độ xem" value={mode} onChange={e => setMode(e.target.value)}>
             {Object.entries(sessionModes).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
@@ -270,11 +280,33 @@ export function LichView({ tab, studyBatch, scheduleDate }: { tab: string; study
       </div>}
     {tab === 'free' && !loading && !error && <>
       <div className="ht-study-view-switch" role="group" aria-label="Cách xem giờ rảnh"><button type="button" aria-pressed={freePresentation === 'week'} onClick={() => setFreePresentation('week')}><Icon name="calendar" size={14} /> Theo tuần</button><button type="button" aria-pressed={freePresentation === 'list'} onClick={() => setFreePresentation('list')}><Icon name="list" size={14} /> Danh sách</button></div>
-      <p className="ht-study-caption">Các khung giờ lặp theo tuần, mỗi khung có thời hạn áp dụng riêng.</p>
-      {freePresentation === 'list' ? <div className="ht-study-list">{theoThu(free).map(freeRow)}</div> : <div className="ht-free-week">{thu.map((name, index) => {
-        const rows = theoThu(free.filter(row => row.thuTrongTuan === index + 1))
-        return <details className="ht-free-day" key={name}><summary><strong>{name}</strong><span className="ht-free-summary">{rows.length ? rows.map(row => <span key={row.ma}>{row.gioBatDau.slice(0, 5)}–{row.gioKetThuc.slice(0, 5)}{!row.dangSuDung ? ' · Đã tắt' : ''}</span>) : 'Chưa thiết lập'}</span></summary>{rows.length > 0 && <div className="ht-study-list">{rows.map(freeRow)}</div>}</details>
-      })}</div>}
+      {free.length > 0 && currentFree.length === 0 && <p className="ht-study-caption">Không có khung giờ đang áp dụng hoặc sắp áp dụng.</p>}
+      {currentFree.length > 0 && (freePresentation === 'list'
+        ? <div className="ht-study-list">{currentFree.map(row => freeRow(row))}</div>
+        : <div className="ht-free-week">{thu.map((name, index) => {
+          const rows = currentFree.filter(row => row.thuTrongTuan === index + 1)
+          if (!rows.length) return null
+          const hours = [...new Set(rows.map(row => row.gioBatDau.slice(0, 5) + '–' + row.gioKetThuc.slice(0, 5)))]
+          const day = index + 1
+          const isOpen = openFreeDay === day
+          return <details className="ht-free-day" key={name} open={isOpen} ref={isOpen ? openFreeGroup : null}>
+            <summary onClick={event => {
+              event.preventDefault()
+              setOpenFreeDay(current => current === day ? null : day)
+            }}>
+              <strong>{name}</strong>
+              <span className="ht-free-summary">
+                {hours.map(hour => <span key={hour}>{hour}</span>)}
+              </span>
+              <span className="ht-free-day-count">{rows.length} khung giờ</span>
+            </summary>
+            <div className="ht-study-list">{rows.map(row => freeRow(row, true))}</div>
+          </details>
+        })}</div>)}
+      {inactiveFree.length > 0 && <details className="ht-free-day ht-free-inactive">
+        <summary><strong>Hết hiệu lực hoặc đã tắt</strong><span className="ht-free-day-count">{inactiveFree.length} khung giờ</span></summary>
+        <div className="ht-study-list">{inactiveFree.map(row => freeRow(row))}</div>
+      </details>}
     </>}
     {tab === 'sessions' && <>
       {studyBatch && <div className="ht-study-toolbar">
@@ -288,6 +320,8 @@ export function LichView({ tab, studyBatch, scheduleDate }: { tab: string; study
         <strong>{c.nhiemVuXemPhien.tieuDe}</strong>
         <button type="button" onClick={() => c.xemPhienNhiemVu(null)}>Xem tất cả phiên</button>
       </div>}
+      {!studyBatch && <div className="ht-session-statuses" role="group" aria-label="Trạng thái phiên tự học">{Object.entries(statusLabels).map(([key, label]) => <button key={key} type="button" data-session-status={key} aria-pressed={sessionStatus === key} onClick={() => filterSessions(key)}>{label}<small>{key === 'all' ? sessions.length : sessions.filter(row => row.trangThai === key).length}</small></button>)}</div>}
+      {!loading && !error && !!sessions.length && !filteredSessions.length && <div className="ht-study-empty"><strong>Chưa có phiên trong nhóm này</strong><button type="button" onClick={() => filterSessions('all')}>Xem tất cả phiên</button></div>}
       {!sessions.length && !loading && !error && <div className="ht-study-empty"><Icon name="clock" size={22} />
         <strong>{studyBatch ? 'Lần áp dụng này không còn phiên nào' : 'Chưa có phiên tự học trong khoảng này'}</strong>
         {!studyBatch && <button type="button" onClick={() => c.moTab('planning')}>Xem gợi ý tự học</button>}
@@ -312,6 +346,34 @@ export function LichView({ tab, studyBatch, scheduleDate }: { tab: string; study
   </section>
 }
 
+type GioRanhLap = Pick<GioRanh, "ngayBatDau" | "ngayKetThuc" | "gioBatDau" | "gioKetThuc" | "dangSuDung">
+
+function cacNgayLap(day: number, from: string, to: string) {
+  const weekday = (date: string) => new Date(date + "T12:00Z").getUTCDay() || 7
+  const first = congNgay(from, (day - weekday(from) + 7) % 7)
+  const last = congNgay(to, -((weekday(to) - day + 7) % 7))
+  return { first, last }
+}
+
+function gioRanhChongNhau(existing: GioRanh[], draft: GioRanhLap, days: number[], excludedId?: number) {
+  return days.flatMap(day => {
+    const { first, last } = cacNgayLap(day, draft.ngayBatDau, draft.ngayKetThuc)
+    if (first > last) return []
+    const overlaps = existing.filter(window => window.dangSuDung && window.ma !== excludedId && window.thuTrongTuan === day &&
+      window.ngayBatDau <= last && window.ngayKetThuc >= first &&
+      window.gioBatDau < draft.gioKetThuc && draft.gioBatDau < window.gioKetThuc).filter(window => {
+        const from = window.ngayBatDau > first ? window.ngayBatDau : first
+        const to = window.ngayKetThuc < last ? window.ngayKetThuc : last
+        const overlap = cacNgayLap(day, from, to)
+        return overlap.first <= overlap.last
+      })
+    const covers = overlaps.find(window => window.ngayBatDau <= first && window.ngayKetThuc >= last &&
+      window.gioBatDau <= draft.gioBatDau && window.gioKetThuc >= draft.gioKetThuc)
+    const match = covers ?? overlaps[0]
+    return match ? [{ day, match, covered: !!covers }] : []
+  })
+}
+
 function SuaLich({ kind, row, baseline }: { kind: 'free' | 'classes'; row?: GioRanh | LopHoc; baseline: number }) {
   const c = useHocTap()
   const isFree = kind === 'free'
@@ -329,10 +391,31 @@ function SuaLich({ kind, row, baseline }: { kind: 'free' | 'classes'; row?: GioR
       gioBatDau: form.get('gioBatDau') === row?.gioBatDau.slice(0, 5) ? row.gioBatDau : String(form.get('gioBatDau')) + ':00',
       gioKetThuc: form.get('gioKetThuc') === row?.gioKetThuc.slice(0, 5) ? row.gioKetThuc : String(form.get('gioKetThuc')) + ':00',
     }
-    const body = isFree ? { ...shared, ngayBatDau: String(form.get('ngayBatDau')), ngayKetThuc: String(form.get('ngayKetThuc')), dangSuDung: form.has('dangSuDung') } : { ...shared, phongHoc: String(form.get('phongHoc') ?? '') || null, ngayApDungTu: form.has('toanHocKy') ? null : String(form.get('ngayBatDau') ?? '') || null, ngayApDungDen: form.has('toanHocKy') ? null : String(form.get('ngayKetThuc') ?? '') || null }
+    const freeDraft = { ...shared, ngayBatDau: String(form.get('ngayBatDau')), ngayKetThuc: String(form.get('ngayKetThuc')), dangSuDung: form.has('dangSuDung') }
+    const body = isFree ? freeDraft : { ...shared, phongHoc: String(form.get('phongHoc') ?? '') || null, ngayApDungTu: form.has('toanHocKy') ? null : String(form.get('ngayBatDau') ?? '') || null, ngayApDungDen: form.has('toanHocKy') ? null : String(form.get('ngayKetThuc') ?? '') || null }
+    const selectedDays = row ? [shared.thuTrongTuan] : [...weekdays].sort((a, b) => a - b)
+    if (isFree && freeDraft.dangSuDung && selectedDays.length && shared.gioBatDau < shared.gioKetThuc && freeDraft.ngayBatDau <= freeDraft.ngayKetThuc) {
+      const saved = await goi<GioRanh[]>(c.token, '/availability-windows')
+      if (!row) {
+        const duplicates = saved.duLieu.filter(window => selectedDays.includes(window.thuTrongTuan) && window.dangSuDung &&
+          window.ngayBatDau === freeDraft.ngayBatDau && window.ngayKetThuc === freeDraft.ngayKetThuc &&
+          window.gioBatDau === freeDraft.gioBatDau && window.gioKetThuc === freeDraft.gioKetThuc)
+        if (duplicates.length) throw new Error("Khung giờ này đã được thêm cho " + duplicates.map(window => thu[window.thuTrongTuan - 1]).join(", ") + ". Hãy bỏ chọn các thứ đó hoặc đổi giờ.")
+      }
+      const overlaps = gioRanhChongNhau(saved.duLieu, freeDraft, selectedDays, row?.ma)
+      if (overlaps.length && !await xacNhan({
+        tieuDe: 'Khung giờ trùng với lịch đã lưu',
+        noiDung: <div>{overlaps.map(({ day, match, covered }) => <p key={day}>
+          <strong>{thu[day - 1]}</strong> · {covered ? 'Khung giờ này đã nằm trong' : 'Trùng một phần với'} lịch {match.gioBatDau.slice(0, 5)}–{match.gioKetThuc.slice(0, 5)}
+          {' ('}{ngayLich(match.ngayBatDau)} – {ngayLich(match.ngayKetThuc)}{').'}
+        </p>)}</div>,
+        luuY: 'Nếu tiếp tục, khung giờ sẽ được lưu riêng. Khi gợi ý lịch học, phần giờ trùng chỉ được tính một lần.',
+        nhanXacNhan: 'Vẫn lưu',
+      })) return null
+    }
     if (isFree && !row) {
       if (!weekdays.length) throw new Error('Chọn ít nhất một ngày trong tuần.')
-      return goi(c.token, '/availability-windows/batch', { method: 'POST', version: baseline, body: { ...body, thuTrongTuan: [...weekdays].sort((a, b) => a - b) } })
+      return goi(c.token, '/availability-windows/batch', { method: 'POST', version: baseline, body: { ...body, thuTrongTuan: selectedDays } })
     }
     const path = isFree ? '/availability-windows' + (row ? '/' + row.ma : '') : row ? '/class-sessions/' + row.ma : `/courses/${subject}/class-sessions`
     const result = await thayDoi(c.token, path, row ? 'PUT' : 'POST', body, baseline, { path: '/calendar/change-preview', body: { loai: isFree ? 'GioRanh' : 'LichHoc', ma: row?.ma ?? null, maMonHoc: isFree ? null : subject, khungGioRanh: isFree ? body : null, lichHoc: isFree ? null : body } })

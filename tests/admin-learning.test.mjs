@@ -3,8 +3,15 @@ import { test, after } from 'node:test'
 import { createServer } from 'vite'
 
 const vite = await createServer({ configFile: false, envDir: false, appType: 'custom', server: { middlewareMode: true }, optimizeDeps: { noDiscovery: true, include: [] } })
-const { localDateRange, validateLearningData } = await vite.ssrLoadModule('/src/admin/AdminLearningPage.tsx')
+const { duration, localDateRange, validateLearningData } = await vite.ssrLoadModule('/src/admin/AdminLearningPage.tsx')
 after(() => vite.close())
+
+test('thời gian thực học hiển thị cả phiên dưới một phút', () => {
+  assert.equal(duration(0), '0 phút')
+  assert.equal(duration(400), 'Dưới 1 giây')
+  assert.equal(duration(32000), '32 giây')
+  assert.equal(duration(3632000), '1 giờ 32 giây')
+})
 
 test('khoảng ngày dùng múi giờ sinh viên và gồm hết ngày cuối', () => {
   assert.deepEqual(localDateRange('2026-11-18', '2026-11-18', 'Asia/Ho_Chi_Minh'), { tu: '2026-11-17T17:00:00.000Z', den: '2026-11-18T17:00:00.000Z' })
