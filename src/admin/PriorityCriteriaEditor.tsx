@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { Icon } from '../components/Icon'
-import { criterionLabels } from '../priority/rules'
+import { criterionDescriptions, criterionLabels } from '../priority/rules'
 import type { PriorityCriterion } from '../priority/rules'
 
 interface Props {
@@ -86,7 +86,7 @@ export function PriorityCriteriaEditor({ order, selected, disabled, onReorder, o
 
   return <>
     <p id={instructions} className="sr-only">Kéo tay nắm để đổi thứ tự. Với bàn phím, nhấn phím cách để chọn, phím lên hoặc xuống để di chuyển, nhấn lại phím cách để hoàn tất hoặc Escape để hủy.</p>
-    <ol ref={list} className="priority-criteria" aria-label="Thứ tự tiêu chí ưu tiên" onPointerMove={pointerMove} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}>
+    <ol ref={list} className="priority-criteria" aria-label="Thứ tự tiêu chí trong cùng nhóm độ gấp" onPointerMove={pointerMove} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}>
       {order.map((item, index) => {
         const active = selected.includes(item)
         const position = order.slice(0, index + 1).filter(value => selected.includes(value)).length
@@ -96,7 +96,7 @@ export function PriorityCriteriaEditor({ order, selected, disabled, onReorder, o
             <svg width="16" height="20" viewBox="0 0 16 20" fill="currentColor" aria-hidden="true">{[5, 10, 15].map(y => <g key={y}><circle cx="5" cy={y} r="1.4" /><circle cx="11" cy={y} r="1.4" /></g>)}</svg>
           </button>
           <span className={'criterion-rank' + (active && position === 1 ? ' is-first' : '')} aria-label={active ? `Thứ tự ${position}` : 'Không sử dụng'}>{active ? String(position).padStart(2, '0') : '—'}</span>
-          <span className="criterion-name">{criterionLabels[item]}</span>
+          <span className="criterion-name">{criterionLabels[item]}<small>{criterionDescriptions[item]}</small></span>
           <div className="criterion-controls">
             {item === 'Deadline' ? <span className="criterion-required" aria-label="Hạn hoàn thành luôn được sử dụng"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><rect x="3.5" y="7" width="9" height="7" rx="1.6" /><path d="M5.5 7V4.5a2.5 2.5 0 0 1 5 0V7" /></svg>Bắt buộc</span> : <label className="criterion-switch" title={active ? 'Tắt tiêu chí' : 'Bật tiêu chí'}><input type="checkbox" role="switch" aria-label={`Sử dụng ${criterionLabels[item]}`} checked={active} disabled={disabled} onChange={event => onSelect(event.target.checked ? [...selected, item] : selected.filter(value => value !== item))} /><span aria-hidden="true" /></label>}
             <div className="criterion-arrows">

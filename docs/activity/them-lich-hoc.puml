@@ -1,0 +1,22 @@
+@startuml
+|Sinh viên|
+start
+:Chọn Thêm buổi học;
+|Hệ thống|
+:Hiển thị form buổi học theo môn;
+|Sinh viên|
+:Chọn môn, thứ và giờ học,\nnhập thông tin áp dụng;
+:Nhấn Lưu thay đổi;
+|Hệ thống|
+:Kiểm tra thông tin và trùng lịch;
+while (Thông tin hợp lệ và\nđã xác nhận nếu trùng?) is (Không)
+  :Báo lỗi hoặc cảnh báo trùng lịch;
+  |Sinh viên|
+  :Chỉnh sửa và gửi lại\nhoặc chọn Vẫn lưu lịch học;
+  |Hệ thống|
+  :Kiểm tra lại;
+endwhile (Có)
+
+:Lưu lịch học và cập nhật thời khóa biểu;
+stop
+@enduml

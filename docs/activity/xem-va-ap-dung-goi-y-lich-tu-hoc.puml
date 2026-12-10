@@ -1,0 +1,32 @@
+@startuml
+|Sinh viên|
+start
+:Mở Gợi ý lịch tự học;
+:Chọn nhiệm vụ, khoảng ngày và cách lập lịch,\nnhấn Tạo gợi ý lịch học;
+|Hệ thống|
+:Tạo và hiển thị gợi ý\ntheo ưu tiên và giờ rảnh;
+while (Có phiên gợi ý?) is (Không)
+:Hiển thị nguyên nhân chưa xếp được lịch;
+|Sinh viên|
+:Điều chỉnh thông tin và tạo lại gợi ý;
+|Hệ thống|
+:Tạo và hiển thị gợi ý mới;
+endwhile (Có)
+
+|Sinh viên|
+:Chọn các phiên muốn lưu\nvà xác nhận áp dụng;
+|Hệ thống|
+:Kiểm tra gợi ý và trùng lịch;
+while (Có thể lưu lịch?) is (Không)
+:Thông báo lý do không thể lưu lịch;
+|Sinh viên|
+:Yêu cầu tạo lại gợi ý, chọn phiên\nvà xác nhận áp dụng lịch mới;
+|Hệ thống|
+:Kiểm tra lại gợi ý và trùng lịch;
+endwhile (Có)
+
+:Lưu lịch đã xác nhận\nvà thông báo thành công;
+|Sinh viên|
+:Xem lịch tự học đã lưu;
+stop
+@enduml

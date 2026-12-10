@@ -1,0 +1,19 @@
+@startuml
+|Sinh viên|
+start
+:Chọn nhiệm vụ cần chia nhỏ;
+:Chọn Thêm bước nhỏ;
+|Hệ thống|
+repeat :Hiển thị phần nhập bước nhỏ;
+|Sinh viên|
+:Nhập hoặc chỉnh sửa thông tin bước nhỏ;
+:Xác nhận thêm;
+|Hệ thống|
+backward :Thông báo lỗi và giữ thông tin;
+repeat while (Thông tin hợp lệ?) is (Không) not (Có)
+
+:Lưu bước nhỏ vào nhiệm vụ đã chọn;
+:Cập nhật tiến độ nhiệm vụ lớn;
+:Hiển thị các bước nhỏ đã tạo;
+stop
+@enduml

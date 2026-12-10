@@ -1,14 +1,14 @@
 # Admin quản lý quy tắc ưu tiên
 
-Trang `/admin/priority-rules` quản lý cấu hình dùng cho gợi ý Hôm nay của tất cả sinh viên. Quy tắc được lưu tại BE trong bảng `quy_tac_uu_tien` đã có, không tạo migration mới.
+Trang `/admin/priority-rules` quản lý cấu hình dùng cho gợi ý Hôm nay và Gợi ý lịch tự học của tất cả sinh viên. Quy tắc được lưu tại BE trong bảng `quy_tac_uu_tien` đã có, không tạo migration mới.
 
 ## Thao tác
 
 1. Đặt tên, bật/tắt tiêu chí phụ bằng công tắc và kéo tay nắm sáu chấm để đổi thứ tự. Có thể dùng nút lên/xuống thay cho kéo thả.
 2. Bấm **Lưu quy tắc**. Bước này chưa thay đổi quy tắc đang áp dụng.
-3. Trong **Quy tắc đã lưu**, bấm **Áp dụng** và xác nhận để dùng cho Hôm nay.
+3. Trong **Quy tắc đã lưu**, bấm **Áp dụng** và xác nhận để dùng cho Hôm nay và các gợi ý lịch tự học mới. Gợi ý lịch đã tạo nhưng chưa lưu cần được tạo lại nếu quy tắc thay đổi; lịch tự học đã lưu không tự bị xếp lại.
 
-Giao diện đã bỏ khung xem thử và các đoạn giải thích dài; quy tắc chi tiết được giữ trong tài liệu này.
+Giao diện phân biệt nhóm độ gấp cố định và các tiêu chí có thể cấu hình bên trong từng nhóm. Nhãn sáu nhóm được dùng chung với trang sinh viên trong `src/priority/rules.ts`. Tổng quan admin hiển thị bước xét nhóm trước các tiêu chí, cùng phạm vi áp dụng.
 
 Thông tin phiên bản được ẩn trên cả Tổng quan và trang Quy tắc, bao gồm nhãn, bảng, nút và thông báo. BE vẫn lưu phiên bản nội bộ để quản lý các bản cấu hình và kiểm tra xung đột khi áp dụng.
 
@@ -18,19 +18,21 @@ Tiêu chí được tắt hiển thị màu nhạt và không có số thứ t�
 
 ## Quy tắc sắp xếp
 
-Luôn chia ba nhóm theo thứ tự: quá hạn → có hạn chưa quá → chưa có hạn. Trong mỗi nhóm, xét các tiêu chí được bật theo thứ tự admin đặt. Nếu vẫn bằng nhau, mã nhiệm vụ tăng dần giữ kết quả ổn định.
+Luôn chia sáu nhóm theo thứ tự: đã quá hạn → đến hạn trong 24 giờ → còn trên 1 đến 3 ngày → còn trên 3 đến 7 ngày → còn trên 7 ngày → chưa có hạn. Admin không đổi thứ tự hoặc tắt các nhóm này. Trong mỗi nhóm, xét các tiêu chí được bật theo thứ tự admin đặt. Nếu vẫn bằng nhau, mã nhiệm vụ tăng dần giữ kết quả ổn định.
 
 | Tiêu chí | Cách so sánh |
 | --- | --- |
 | Hạn hoàn thành | Hạn hiệu lực sớm hơn trước; bắt buộc có trong cấu hình |
-| Mức quan trọng | Cao → Trung bình → Thấp; có thể bỏ chọn |
+| Mức quan trọng | Cao → Vừa → Thấp; có thể bỏ chọn |
 | Đang thực hiện | Đang thực hiện trước Chưa bắt đầu; có thể bỏ chọn |
 
-Mặc định là **Hạn hoàn thành → Mức quan trọng → Đang thực hiện → Mã**. Khi chưa có phiên bản được áp dụng, BE trả cấu hình mặc định với mã/phiên bản 0; không tự ghi một bản vào database.
+Mặc định trong cùng nhóm là **Mức quan trọng → Hạn hoàn thành → Đang thực hiện → Mã**. Khi chưa có phiên bản được áp dụng, BE trả cấu hình mặc định với mã/phiên bản 0; không tự ghi một bản vào database.
 
-Ví dụ: cùng chưa quá hạn, A hạn 17:00 mức Trung bình, B hạn 22:00 mức Cao. Mặc định A trước B. Nếu admin đưa Mức quan trọng lên trước Hạn hoàn thành và áp dụng, B trước A. Việc đã quá hạn vẫn ở nhóm đầu, việc chưa có hạn vẫn ở nhóm cuối.
+Ví dụ: A hạn 17:00 mức Vừa, B hạn 22:00 mức Cao, cả hai đều còn dưới 24 giờ. Mặc định B trước A. Nếu admin đưa Hạn hoàn thành lên trước Mức quan trọng và áp dụng, A trước B. Nhiệm vụ ở nhóm gấp hơn luôn đứng trước, dù admin thay đổi thứ tự tiêu chí.
 
-Các mốc 6/24/72/168 giờ trong `todayModel.ts` còn dùng để mô tả độ gấp; không đứng trước cấu hình admin trong phép so sánh. Chỉ lấy nhiệm vụ lá chưa hoàn thành, giữ phạm vi học kỳ đang chọn và việc cá nhân. Không sửa hạn, mức quan trọng hay trạng thái nguồn của nhiệm vụ.
+Các mốc 24/72/168 giờ trong `todayModel.ts` xác định nhóm độ gấp và được xét trước cấu hình admin. Hôm nay chỉ lấy nhiệm vụ lá chưa hoàn thành, giữ phạm vi học kỳ đang chọn và việc cá nhân. Không sửa hạn, mức quan trọng hay trạng thái nguồn của nhiệm vụ.
+
+Backend lập lịch dùng cùng sáu nhóm và cấu hình đang áp dụng, sau đó phân bổ theo giờ rảnh, hạn hiệu lực, thời lượng còn thiếu, thời gian học/nghỉ và giới hạn mỗi ngày. Vì phải bảo đảm các ràng buộc thời gian, thứ tự phiên được xếp không nhất thiết giống nguyên danh sách Hôm nay.
 
 ## API và tính nhất quán
 
@@ -59,7 +61,7 @@ Hôm nay tải cấu hình khi mở/quay lại/làm mới và mỗi phút khi ta
 - FE: `src/admin/AdminPriorityRulesPage.tsx`, `src/priority/`, `src/api/priorityRules.ts`, `src/pages/Dashboard/todayModel.ts` và `useToday.ts`.
 - BE: Application/UuTien kiểm tra cấu hình; Infrastructure/UuTien quản lý lưu/áp dụng; hai controller QuyTacUuTien/QuyTacDangDung và đăng ký service trong Program.
 - Có hỗ trợ chế độ mock khi bật chủ động; cấu hình giả lập nằm trong database trình duyệt của bộ mock, không dùng thay cho cấu hình BE thật.
-- Áp dụng cho gợi ý Hôm nay; bộ lọc ưu tiên của trang Nhiệm vụ và thuật toán phân bổ giờ BE giữ phạm vi riêng. Chưa có nhật ký người thao tác từng lần áp dụng; bảng hiện có lưu phiên bản, tên, thời điểm tạo và trạng thái đang dùng.
+- Áp dụng cho gợi ý Hôm nay và thứ tự nhiệm vụ đầu vào của thuật toán lập lịch tự học. Lựa chọn “Ưu tiên cao trước” trong danh sách Nhiệm vụ là sắp xếp riêng theo Cao → Vừa → Thấp, sau nhiệm vụ đã ghim; không dùng cấu hình này. Chưa có nhật ký người thao tác từng lần áp dụng; bảng hiện có lưu phiên bản, tên, thời điểm tạo và trạng thái đang dùng.
 
 Khởi động lại BE sau khi cập nhật để nạp API mới. BE được làm trên nhánh `feat/quy-tac-uu-tien`; không tự commit/push.
 

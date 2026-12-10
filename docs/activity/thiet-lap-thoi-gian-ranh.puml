@@ -1,0 +1,27 @@
+@startuml
+|Sinh viên|
+start
+:Mở Giờ rảnh của tôi;
+:Chọn Thêm giờ rảnh;
+|Hệ thống|
+:Hiển thị form giờ rảnh;
+|Sinh viên|
+:Chọn các ngày trong tuần;
+:Nhập khung giờ, khoảng ngày áp dụng\nvà chọn trạng thái sử dụng;
+:Nhấn Lưu thay đổi;
+|Hệ thống|
+:Kiểm tra thông tin giờ rảnh;
+while (Có thông tin sai\nhoặc trùng mẫu đã có?) is (Có)
+  :Thông báo nội dung cần sửa;
+  |Sinh viên|
+  :Điều chỉnh và gửi lại;
+  |Hệ thống|
+  :Kiểm tra lại;
+endwhile (Không)
+
+:Lưu khung giờ cho các ngày đã chọn;
+:Hiển thị các khung giờ đã thiết lập;
+|Sinh viên|
+:Xem thời gian rảnh đã lưu;
+stop
+@enduml

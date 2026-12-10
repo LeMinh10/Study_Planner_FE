@@ -191,6 +191,54 @@ test('registration requires every field, rejects whitespace-only values and chec
   }
 })
 
+test('registration collects field errors together and separates password rules from confirmation', () => {
+  const empty = Object.fromEntries(Object.keys(registration).map((field) => [field, ' ']))
+  assert.deepEqual(Object.keys(validation.registrationErrors(empty, ' ')).sort(), [...Object.keys(registration), 'confirmPassword'].sort())
+  assert.deepEqual(validation.registrationErrors({ ...registration, email: 'bad-email', className: '' }, 'different'), {
+    className: 'Vui lòng nhập tên lớp.', email: 'Email chưa đúng định dạng.', confirmPassword: 'Mật khẩu xác nhận không khớp.',
+  })
+  assert.deepEqual(validation.registrationErrors(registration, registration.password), {})
+  const errors = validation.registrationErrors({ ...registration, password: 'short' }, 'different')
+  assert.match(errors.password, /8.*128/)
+  assert.match(errors.confirmPassword, /không khớp/)
+  assert.deepEqual(Object.keys(validation.registrationErrors({ ...registration, password: '' }, registration.password)), ['password'])
+  assert.deepEqual(validation.registrationErrors(registration, ''), { confirmPassword: 'Vui lòng nhập lại mật khẩu.' })
+})
+
+test('registration rejects invalid content in every identity field while allowing Vietnamese and common academic names', () => {
+  const invalid = {
+    fullName: ['0', 'Nguyễn 0', '<script>', 'An@', 'An\nBình', '😀'],
+    studentCode: ['SV001', 'SV 001', 'SV-001', 'SV@01', '<script>', '0306.231307'],
+    className: ['0', '123', '###', '<script>', 'CNTT@01'],
+    schoolName: ['0', '123', '###', '<script>', 'Trường@'],
+    major: ['0', '123', '###', '<script>', 'CNTT@'],
+    email: ['an..test@example.com', '.an@example.com', 'an.@example.com', 'an@-example.com', 'an@example..com', 'an@exam_ple.com', 'an@example', 'a'.repeat(65) + '@example.com'],
+  }
+  for (const [field, values] of Object.entries(invalid)) {
+    for (const value of values) assert(validation.registrationErrors({ ...registration, [field]: value }, registration.password)[field], `${field}: ${value}`)
+  }
+  const valid = {
+    fullName: ['Minh Lê', 'Nguyễn  Văn An', 'Nguyễn Ánh'.normalize('NFD'), "Anne-Marie O’Neill", "D'Arcy"],
+    studentCode: ['0306231307', '0000000001'],
+    className: ['CDTH23WEBC', 'CNTT 01', 'CNTT-01/02', 'K23 (A)'],
+    schoolName: ['Cao đẳng Kỹ thuật Cao Thắng', 'Đại học Bách khoa - ĐHQG TP.HCM', 'Trường số 1 (Cơ sở 2)'],
+    major: ['Công nghệ thông tin', 'Kỹ thuật điện - điện tử', 'Thiết kế 3D', 'Công nghệ ô tô (CLC)', 'Khoa học & Kỹ thuật', 'Lập trình C++'],
+    email: ['AN@EXAMPLE.COM', ' an@example.com ', 'first-last+tag@example.com', 'sv@caothang.edu.vn'],
+  }
+  for (const [field, values] of Object.entries(valid)) {
+    for (const value of values) assert.deepEqual(validation.registrationErrors({ ...registration, [field]: value }, registration.password), {}, `${field}: ${value}`)
+  }
+})
+
+test('invalid direct registration calls fail locally without sending requests', async () => {
+  let calls = 0
+  globalThis.fetch = async () => { calls++; throw new Error('Unexpected request') }
+  for (const [field, value] of [['fullName', '0'], ['studentCode', 'SV01'], ['className', '0'], ['schoolName', '0'], ['major', '0'], ['email', 'invalid'], ['password', '1234567']]) {
+    await assert.rejects(api.registerStudent({ ...registration, [field]: value }), (error) => error instanceof ApiError && error.code === 'VALIDATION_ERROR')
+  }
+  assert.equal(calls, 0)
+})
+
 test('real API mode cannot accept or restore a fake demo session by default', async () => {
   const live = await createServer({ define: { 'import.meta.env.VITE_USE_MOCK_API': '""', 'import.meta.env.VITE_ENABLE_DEMO_AUTH': '""' }, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
   try {

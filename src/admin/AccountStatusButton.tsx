@@ -35,7 +35,7 @@ export function AccountStatusButton({ account, onUpdated }: { account: ManagedUs
     }
   }
 
-  return <div className="admin-status-action">
+  return <div className="admin-status-action" data-menu-keep-open>
     <button type="button" className={'admin-status-button ' + (activating ? 'activate' : 'deactivate')} disabled={pending} onClick={() => void updateStatus()} aria-label={`${label} tài khoản ${account.name}`}>{pending ? 'Đang cập nhật…' : label}</button>
     {error && <p className="admin-action-error" role="alert">{error}</p>}
   </div>

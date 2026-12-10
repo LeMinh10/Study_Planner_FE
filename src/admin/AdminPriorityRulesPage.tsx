@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useMockApi } from '../api/config'
 import { activatePriorityRule, createPriorityRule, deletePriorityRule, listPriorityRules, loadActivePriorityRule } from '../api/priorityRules'
 import type { PriorityRulePage } from '../api/priorityRules'
-import { criteria, criterionLabels, defaultPriorityConfig } from '../priority/rules'
+import { criteria, defaultPriorityConfig, priorityRuleScope, priorityRuleSteps, priorityUrgencyLabels } from '../priority/rules'
 import type { PriorityConfig, PriorityCriterion, PriorityRule } from '../priority/rules'
 import { Modal } from '../components/PlannerUI'
 import { PriorityCriteriaEditor } from './PriorityCriteriaEditor'
@@ -32,7 +32,7 @@ export function AdminPriorityRulesPage() {
   const generation = useRef(0)
   const config: PriorityConfig = { phienBanSchema: 1, tieuChi: order.filter(item => selected.includes(item)) }
   const ready = enabled && !!active && !!list && !loading && !loadError && !busy
-  const sequence = (rule: PriorityRule) => ['Nhóm độ gấp', ...rule.cauHinh.tieuChi.map(item => criterionLabels[item])].join(' → ')
+  const sequence = (rule: PriorityRule) => priorityRuleSteps(rule.cauHinh).join(' → ')
   const refresh = () => setRevision(value => value + 1)
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export function AdminPriorityRulesPage() {
       if (kind === 'save') {
         await createPriorityRule(token, name, config)
         if (current !== generation.current) return
-        setNotice('Đã lưu quy tắc.'); setPage(1)
+        setNotice('Đã lưu quy tắc. Chọn Áp dụng trong danh sách để sử dụng.'); setPage(1)
       } else if (confirmation) {
         if (kind === 'activate') {
           const applied = await activatePriorityRule(token, confirmation.rule.ma, confirmation.activeVersion)
@@ -87,16 +87,21 @@ export function AdminPriorityRulesPage() {
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (event.currentTarget.reportValidity()) void mutate('save') }
 
   return <section className="admin-priority-page" aria-labelledby="priority-rules-title">
-    <header className="priority-page-heading"><div className="admin-page-heading"><h1 id="priority-rules-title">Quy tắc ưu tiên</h1></div></header>
+    <header className="priority-page-heading"><div className="admin-page-heading"><h1 id="priority-rules-title">Quy tắc ưu tiên</h1><p className="priority-scope">Áp dụng cho {priorityRuleScope} của sinh viên.</p></div></header>
     {!enabled ? <p className="priority-message">Vui lòng đăng nhập tài khoản quản trị.</p> : <>
       {loadError && <div className="priority-error" role="alert">{loadError} <button type="button" disabled={loading || busy} onClick={refresh}>Thử lại</button></div>}
       {actionError && <p className="priority-error" role="alert">{actionError} <button type="button" disabled={loading || busy} onClick={() => { setActionError(''); refresh() }}>Tải dữ liệu mới</button></p>}
       {notice && <p className="admin-feedback" role="status">{notice}</p>}
       {loading && <p className="priority-message" role="status">Đang tải quy tắc…</p>}
-      {active && <section className="priority-active" aria-label="Quy tắc đang áp dụng"><div><span>Đang áp dụng</span><h2>{active.ten}</h2><p>{sequence(active)}</p><p>Hôm nay luôn xếp theo nhóm độ gấp trước. Các tiêu chí bên dưới sắp thứ tự giữa các nhiệm vụ cùng nhóm.</p></div></section>}
+      {active && <section className="priority-active" aria-label="Quy tắc đang áp dụng"><div><span>Đang áp dụng</span><h2>{active.ten}</h2><p>{sequence(active)}</p></div></section>}
+      <section className="priority-urgency priority-card" aria-labelledby="priority-urgency-title">
+        <header><h2 id="priority-urgency-title">Nhóm độ gấp</h2><span>Thứ tự cố định</span></header>
+        <ol>{priorityUrgencyLabels.map((label, index) => <li key={label}><span aria-hidden="true">{index + 1}</span>{label}</li>)}</ol>
+        <p>Nhóm gấp hơn luôn đứng trước. Trong mỗi nhóm, xét lần lượt các tiêu chí bên dưới.</p>
+      </section>
       <div className="priority-editor-grid">
         <form className="priority-editor priority-card" onSubmit={submit}>
-          <header><h2>Tạo quy tắc</h2><button type="button" className="priority-text-button" disabled={!ready} onClick={() => edit()}>Dùng mặc định</button></header>
+          <header><h2>Tiêu chí trong cùng nhóm</h2><button type="button" className="priority-text-button" disabled={!ready} onClick={() => edit()}>Dùng mặc định</button></header>
           <fieldset disabled={!ready}>
             <label className="priority-name">Tên quy tắc<input name="ruleName" value={name} required maxLength={200} onChange={event => setName(event.target.value)} /></label>
             <PriorityCriteriaEditor order={order} selected={selected} disabled={!ready} onReorder={setOrder} onSelect={setSelected} />
@@ -111,6 +116,6 @@ export function AdminPriorityRulesPage() {
         {list.tongSo > list.kichThuocTrang && <footer><nav aria-label="Trang quy tắc"><button disabled={!ready || page === 1} onClick={() => setPage(page - 1)}>Trước</button><span>{page}/{Math.ceil(list.tongSo / list.kichThuocTrang)}</span><button disabled={!ready || page * list.kichThuocTrang >= list.tongSo} onClick={() => setPage(page + 1)}>Sau</button></nav></footer>}
       </section>}
     </>}
-    {confirmation && <Modal title={confirmation.kind === 'activate' ? 'Áp dụng quy tắc?' : 'Xóa quy tắc?'} onClose={() => { if (!busy) setConfirmation(null) }}><p className="priority-confirm">{confirmation.kind === 'activate' ? `Áp dụng “${confirmation.rule.ten}” cho gợi ý Hôm nay của tất cả sinh viên?` : `Xóa quy tắc “${confirmation.rule.ten}”?`}</p><div className="dialog-actions"><button type="button" className="button button-secondary" disabled={busy} onClick={() => setConfirmation(null)}>Hủy</button><button type="button" className="button button-primary priority-confirm-submit" disabled={busy} onClick={() => { void mutate(confirmation.kind) }}>{busy ? 'Đang xử lý…' : confirmation.kind === 'activate' ? 'Áp dụng' : 'Xóa'}</button></div></Modal>}
+    {confirmation && <Modal title={confirmation.kind === 'activate' ? 'Áp dụng quy tắc?' : 'Xóa quy tắc?'} onClose={() => { if (!busy) setConfirmation(null) }}><p className="priority-confirm">{confirmation.kind === 'activate' ? `Áp dụng “${confirmation.rule.ten}” cho ${priorityRuleScope} của tất cả sinh viên?` : `Xóa quy tắc “${confirmation.rule.ten}”?`}</p>{confirmation.kind === 'activate' && <p className="priority-confirm-detail">Các gợi ý lịch tự học chưa lưu cần được tạo lại sau khi đổi quy tắc.</p>}<div className="dialog-actions"><button type="button" className="button button-secondary" disabled={busy} onClick={() => setConfirmation(null)}>Hủy</button><button type="button" className="button button-primary priority-confirm-submit" disabled={busy} onClick={() => { void mutate(confirmation.kind) }}>{busy ? 'Đang xử lý…' : confirmation.kind === 'activate' ? 'Áp dụng' : 'Xóa'}</button></div></Modal>}
   </section>
 }
