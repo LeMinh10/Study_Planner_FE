@@ -11,16 +11,16 @@ test('login requires both fields and enforces length limits without changing cre
   assert.deepEqual(Object.keys(loginErrors('', '')).sort(), ['password', 'taiKhoan'])
   assert(loginErrors('   ', '        ').taiKhoan)
   assert(loginErrors('0306000001', '        ').password)
-  assert.deepEqual(loginErrors('0306000001', '1234567'), {})
+  assert(loginErrors('0306000001', '1234567').password)
   assert.deepEqual(loginErrors('0306000001', '12345678'), {})
-  assert.deepEqual(loginErrors('a'.repeat(320), 'a'.repeat(128)), {})
+  assert.deepEqual(loginErrors('a'.repeat(320), 'a'.repeat(20)), {})
   assert(loginErrors('a'.repeat(321), 'Test1234!').taiKhoan)
-  assert(loginErrors('0306000001', 'a'.repeat(129)).password)
+  assert(loginErrors('0306000001', 'a'.repeat(21)).password)
 })
 
 test('login accepts email dots, leading zeroes, letter identifiers and password special characters', () => {
   for (const account of ['0306000001', 'SvABC01', 'SV_01', 'AN@EXAMPLE.COM', 'first-last+tag@example.com', 'first_last@example.com', 'admin@caothang.edu.vn', ' 0306000001 ', 'SinhViên01']) {
-    for (const password of ['Test1234!', ' Test!@#$%&*()_+-= ', 'Test1234!\n', 'a', "Test'\"`‘’“”", '        a']) assert.deepEqual(loginErrors(account, password), {})
+    for (const password of ['Test1234!', ' Test!@#$%&*()_+-= ', 'Test1234!\n', "Test'\"`‘’“”", '        a']) assert.deepEqual(loginErrors(account, password), {})
   }
 })
 
@@ -37,7 +37,7 @@ test('login messages identify the invalid field and explain the rule', () => {
   assert.match(loginErrors('SV-01', 'Test1234!').taiKhoan, /email đúng định dạng hoặc MSSV/)
   assert.equal(loginErrors('SV 01', 'Test1234!').taiKhoan, 'Tên đăng nhập không được chứa khoảng trắng ở giữa.')
   assert.equal(loginErrors('SV01', '').password, 'Vui lòng nhập mật khẩu.')
-  assert.equal(loginErrors('SV01', 'a'.repeat(129)).password, 'Mật khẩu không được dài quá 128 ký tự.')
+  assert.equal(loginErrors('SV01', 'a'.repeat(21)).password, 'Mật khẩu cần từ 8 đến 20 ký tự.')
   assert.deepEqual(serverLoginErrors({ TaiKhoan: ['Lỗi tên đăng nhập.'], MatKhau: ['Lỗi mật khẩu.'], unknown: ['Bỏ qua.'] }), { taiKhoan: 'Lỗi tên đăng nhập.', password: 'Lỗi mật khẩu.' })
   assert.deepEqual(serverLoginErrors({ taiKhoan: ['', 'Lỗi tài khoản.'], '$.matKhau': ['Lỗi mật khẩu.'] }), { taiKhoan: 'Lỗi tài khoản.', password: 'Lỗi mật khẩu.' })
 })
@@ -65,15 +65,15 @@ test('invalid direct login calls fail locally without sending a request', async 
   let calls = 0
   globalThis.fetch = async () => { calls++; throw new Error('Unexpected request') }
   try {
-    for (const [account, password] of [['', ''], ['SV-01', 'Test1234!'], ['0306000001', ''], ['0306000001', 'a'.repeat(129)]]) {
+    for (const [account, password] of [['', ''], ['SV-01', 'Test1234!'], ['0306000001', ''], ['0306000001', 'a'.repeat(21)]]) {
       await assert.rejects(loginAccount(account, password), (error) => error.status === 400 && error.code === 'VALIDATION_ERROR')
     }
     assert.equal(calls, 0)
   } finally { globalThis.fetch = previousFetch }
 })
 
-test('new passwords require 8–128 characters and confirmation, allowing all character types', () => {
-  for (const password of ['', '        ', 'a'.repeat(129), 'a'.repeat(7)]) assert(newPasswordError(password, password))
-  for (const password of ['a'.repeat(8), 'a'.repeat(128), 'ABCdef12', " @#$!%&*'\"`‘’“” ", ' tám ký tự ']) assert.equal(newPasswordError(password, password), '')
+test('new passwords require 8–20 characters and confirmation, allowing all character types', () => {
+  for (const password of ['', '        ', 'a'.repeat(21), 'a'.repeat(7)]) assert(newPasswordError(password, password))
+  for (const password of ['a'.repeat(8), 'a'.repeat(20), 'ABCdef12', " @#$!%&*'\"`‘’“” ", ' tám ký tự ']) assert.equal(newPasswordError(password, password), '')
   assert.match(newPasswordError('12345678', '12345679'), /không khớp/)
 })

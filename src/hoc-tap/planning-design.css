@@ -278,6 +278,7 @@
 }
 .ht-free-day>summary{
   display:flex;
+  scroll-margin-block:68px 12px;
   align-items:center;
   gap:14px;
   cursor:pointer;
@@ -303,10 +304,27 @@
   color:#5d6d88
 }
 .ht-free-summary>span{
+  white-space:nowrap;
   padding:3px 8px;
   border-radius:6px;
   background:#f1f5fc;
   font-size:12px
+}
+.ht-free-day[open]>summary .ht-free-summary{
+  display:none
+}
+.ht-free-day-count{
+  margin-left:auto;
+  white-space:nowrap;
+  color:#607087;
+  font-size:12px;
+  text-align:right
+}
+.ht-free-day>summary:after{
+  margin-left:0
+}
+.ht-free-inactive{
+  margin-top:12px
 }
 .ht-free-day>.ht-study-list{
   border:0;
@@ -580,11 +598,49 @@
 .ht-study-results>.ht-replan-summary,.ht-study-results>.ht-study-caption { margin:0; }
 .ht-study-results .ht-study-toolbar h2 { margin:0; }
 
-.ht-study-results .ht-planning-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ht-study-results .ht-planning-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ht-plan-review { border:1px solid #e2e8f3; border-radius:8px; padding:10px 12px; margin:8px 0; font-size:13px; text-align:left; }
 .ht-plan-review summary { cursor:pointer; font-weight:600; color:#34435b; }
 .ht-plan-review ul { list-style:none; margin:10px 0 0; padding:0; max-height:220px; overflow:auto; }
 .ht-plan-review li { padding:9px 0; border-top:1px solid #edf0f6; }
 .ht-plan-review li strong,.ht-plan-review li span { display:block; }
 .ht-plan-review li span { color:#677892; font-size:12px; line-height:1.6; margin-top:4px; }
-@media(max-width:800px) { .ht-study-results .ht-planning-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.ht-plan-revisit { display:flex; justify-content:flex-end; }
+.ht-plan-setup-grid, .ht-plan-parameters { display:grid; align-items:start; gap:14px; min-width:0; }
+.ht-plan-setup-grid .ht-plan-block { min-width:0; margin:0; }
+.ht-plan-task-action { margin-top:14px; }
+.ht-plan-task-action button { color:#3159ad; }
+.ht-plan-task-label { display:grid; gap:3px; min-width:0; }
+.ht-plan-task-label strong { color:#223653; font-size:13px; font-weight:600; }
+.ht-plan-task-label small { color:#566986; }
+.ht-study-task-options > label { min-height:44px; padding:8px 10px; }
+.ht-study-task-options > label:has(:checked) { background:#edf3ff; }
+.ht-study-results .ht-planning-metrics > div:first-child { background:#eaf1ff; }
+.ht-study-results .ht-planning-metrics strong { color:#253d67; font-size:clamp(14px, 2vw, 19px); }
+.ht-planning-review-grid { display:grid; align-items:start; gap:14px; }
+.ht-planning-proposals { min-width:0; }
+.ht-study-results .ht-study-warnings { padding:14px; scroll-margin-top:70px; }
+.ht-study-results .ht-study-warnings > h3 { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 8px; font-size:14px; }
+.ht-study-results .ht-study-warnings > h3 span { padding:2px 8px; border-radius:999px; background:#f7e8d6; }
+.ht-plan-warning-group { border-top:1px solid #f1dfc9; }
+.ht-plan-warning-group > summary { display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px 0; }
+.ht-plan-warning-group > summary::before { content:'›'; flex:none; font-size:17px; line-height:1; }
+.ht-plan-warning-group[open] > summary::before { transform:rotate(90deg); }
+.ht-plan-warning-group > summary strong { font-size:12px; }
+.ht-plan-warning-group > summary span { margin-inline-start:auto; font-size:12px; }
+.ht-study-warnings .ht-plan-warning-group ul { list-style:none; margin:0; padding:0; }
+.ht-plan-warning-group li { border:1px solid #f3e5d7; border-radius:7px; background:#fff; padding:9px 10px; overflow-wrap:anywhere; }
+.ht-plan-warning-group li > strong { font-size:12px; }
+.ht-plan-warning-group li > p { margin:4px 0 0; font-size:12px; line-height:1.5; }
+.ht-plan-warning-actions { display:flex; flex-wrap:wrap; gap:5px; }
+.ht-plan-warning-actions:not(:empty), .ht-plan-warning-more { margin-top:8px; }
+.ht-plan-warning-actions button, .ht-plan-warning-more { font-size:11px; padding:5px 8px; }
+@media (min-width: 1000px) {
+  .ht-plan-setup-grid { grid-template-columns:minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  .ht-study-planning .ht-plan-links { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .ht-study-planning .ht-plan-links > button + button { border-top:0; border-inline-start:1px solid #edf0f6; }
+  .ht-planning-review-grid[data-has-proposals=true] { grid-template-columns:minmax(0, 1fr) minmax(245px, 0.48fr); }
+}
+.ht-planning-heading h2 { scroll-margin-top:68px; }
+.ht-planning-heading h2[tabindex="-1"]:focus { outline:none; }

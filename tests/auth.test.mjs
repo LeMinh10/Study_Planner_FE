@@ -182,8 +182,8 @@ test('registration requires every field, rejects whitespace-only values and chec
   assert(validation.newPasswordError('123', '123'))
   assert(validation.newPasswordError('1234567', '1234567'))
   assert.equal(validation.newPasswordError('12345678', '12345678'), '')
-  assert.equal(validation.newPasswordError('a'.repeat(128), 'a'.repeat(128)), '')
-  assert(validation.newPasswordError('a'.repeat(129), 'a'.repeat(129)))
+  assert.equal(validation.newPasswordError('a'.repeat(20), 'a'.repeat(20)), '')
+  assert(validation.newPasswordError('a'.repeat(21), 'a'.repeat(21)))
   assert(validation.newPasswordError('Strong123!', 'different'))
   assert.equal(validation.registrationError(registration, registration.password), '')
   for (const [field, maximum] of [['fullName', 200], ['email', 320], ['studentCode', 50], ['schoolName', 200], ['className', 200], ['major', 200]]) {

@@ -1,0 +1,95 @@
+.student-app .auth-page.auth-login-page {
+  background:
+    radial-gradient(ellipse at 50% 0, #d9e9fc, transparent 72%),
+    #f1f6fc;
+}
+
+.student-app .auth-login-page .auth-main {
+  padding: clamp(20px, 6vw, 66px) 16px;
+}
+
+.student-app .auth-login-page .auth-form-container {
+  width: 440px;
+  max-width: 100%;
+  padding: clamp(22px, 6vw, 40px);
+  border: 1px solid #d7e3f0;
+  border-radius: 20px;
+  box-shadow: 0 18px 54px #213f671a;
+}
+
+.student-app .auth-login-page .auth-form-container > .brand {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 24px;
+  color: #214c80;
+}
+
+.student-app .auth-login-page .study-brand-auth {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.student-app .auth-login-page .study-brand-auth .study-brand-image {
+  width: 52px;
+  height: 52px;
+}
+
+.student-app .auth-login-page .auth-form-container > h1 {
+  color: #182f4c;
+  font-size: clamp(26px, 5vw, 32px);
+  font-weight: 700;
+  text-align: center;
+}
+
+.student-app .auth-login-page .session-form label {
+  color: #243e5e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.student-app .auth-page.auth-login-page .session-form input {
+  min-height: 48px;
+  border: 1px solid #9badc3;
+  border-radius: 9px;
+  color: #182f4c;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.student-app .auth-page.auth-login-page .session-form input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.student-app .auth-login-page .auth-field-error {
+  font-weight: 400;
+}
+
+.student-app .auth-login-page .auth-error {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #fff2f0;
+  overflow-wrap: anywhere;
+}
+
+.student-app .auth-login-page .auth-submit {
+  min-height: 48px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.student-app .auth-login-page .auth-form-container .auth-switch {
+  padding-top: 18px;
+  border-top: 1px solid #dce6f2;
+  color: #405570;
+}
+
+.student-app .auth-login-page .auth-switch a {
+  color: #23558e;
+  font-weight: 650;
+}
+
+.student-app .auth-login-page :is(input, button, a):focus-visible {
+  outline: 2px solid #245ca3;
+  outline-offset: 2px;
+}

@@ -13,11 +13,13 @@
     "test:backend": "node tests/backend-live.mjs"
   },
   "dependencies": {
+    "howler": "2.2.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
+    "@types/howler": "^2.2.13",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

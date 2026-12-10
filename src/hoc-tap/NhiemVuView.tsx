@@ -606,6 +606,7 @@ export function SuaNhiemVu({ task, parent, baseline, onChildrenSaved }: {
       batDauSuKien: thoiDiemGui(String(form.get('batDauSuKien') ?? ''), task?.batDauSuKien ?? null, c.zone), ketThucSuKien: thoiDiemGui(String(form.get('ketThucSuKien') ?? ''), task?.ketThucSuKien ?? null, c.zone),
       thoiLuongDuKienPhut: task?.coNhiemVuCon ? null : form.get('thoiLuongDuKienPhut') ? Number(form.get('thoiLuongDuKienPhut')) : null,
       nhacTruocGio: task?.nhacTruocGio ?? null,
+      mocNhacTruocPhut: task?.coNhiemVuCon ? undefined : form.getAll('mocNhacTruocPhut').filter(value => value !== '').map(Number),
     }
     if (task) return capNhatNhiemVu(c.token, task.ma, body, baseline)
     if (parent) {
@@ -628,9 +629,24 @@ export function SuaNhiemVu({ task, parent, baseline, onChildrenSaved }: {
     {(parent || task?.maNhiemVuCha) && <p className="ht-note">Để trống hạn riêng để dùng hạn của nhiệm vụ lớn.</p>}
     <label>Thời gian ước lượng (phút)<input name="thoiLuongDuKienPhut" type="number" min={1} max={100000} disabled={task?.coNhiemVuCon} defaultValue={task?.coNhiemVuCon ? '' : task?.thoiLuongDuKienPhut ?? ''} /></label>
     {task?.coNhiemVuCon && <p>Thời lượng được tổng hợp từ các bước nhỏ.</p>}
+    {!task?.coNhiemVuCon && <MocNhacNhiemVu offsets={task?.mocNhacTruocPhut} />}
     <details><summary>Giờ diễn ra sự kiện, ví dụ ca thi</summary><div className="ht-fields"><label>Bắt đầu<input name="batDauSuKien" type="datetime-local" defaultValue={gioNhap(task?.batDauSuKien ?? null, c.zone)} /></label><label>Kết thúc<input name="ketThucSuKien" type="datetime-local" defaultValue={gioNhap(task?.ketThucSuKien ?? null, c.zone)} /></label></div></details>
     {parent && <label>Thêm các bước khác cùng lúc<textarea name="nhieuTieuDe" rows={3} placeholder="Mỗi dòng một bước nhỏ" /><small>Các bước cùng lần lưu dùng chung hạn, ưu tiên và ước lượng đã nhập. Có thể chỉnh riêng từng bước sau khi tạo.</small></label>}
   </BieuMau>
+}
+
+function MocNhacNhiemVu({ offsets }: { offsets?: number[] | null }) {
+  const [count, setCount] = useState(Math.max(1, offsets?.length ?? 0))
+  return <details className="ht-task-reminders" open={offsets?.length ? true : undefined}>
+    <summary>Nhắc hạn</summary>
+    <p className="ht-note">Thêm mốc để hiện popup trong trang. Để trống thì giờ nhắc mặc định chỉ báo qua chuông. Nhập 0 để nhắc đúng hạn.</p>
+    <div className="ht-fields">
+      {Array.from({ length: count }, (_, index) => <label key={index}>Mốc {index + 1} (phút trước hạn)
+        <input name="mocNhacTruocPhut" type="number" min={0} max={525600} step={1} defaultValue={offsets?.[index] ?? ''} />
+      </label>)}
+    </div>
+    {count < 5 && <button type="button" className="ht-text-action" onClick={() => setCount(count + 1)}>+ Thêm mốc nhắc</button>}
+  </details>
 }
 
 function hanBuocMacDinh(parent: NhiemVu, zone: string) {

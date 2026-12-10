@@ -30,6 +30,7 @@ try {
   const swagger = await swaggerResponse.json()
   assert(swagger.components.schemas.RegisterRequest.properties.maSoSinhVien)
   assert.equal(swagger.components.schemas.RegisterRequest.properties.matKhau.minLength, 8)
+  assert.equal(swagger.components.schemas.RegisterRequest.properties.matKhau.maxLength, 20)
   assert(swagger.paths['/api/v1/users/me/change-password'].post.responses['200'])
   await assert.rejects(request('/users/me'), (error) => error.status === 401)
   await assert.rejects(request('/admin/users'), (error) => error.status === 401)
@@ -42,8 +43,8 @@ try {
   } else {
     admin = await api.loginAccount(process.env.TEST_ADMIN_EMAIL, process.env.TEST_ADMIN_PASSWORD)
     email = 'frontendsync' + Date.now() + randomUUID().slice(0, 8) + '@example.com'
-    const password = randomUUID() + 'Aa1!'
-    const changedPassword = randomUUID() + 'Aa2!'
+    const password = randomUUID().slice(0, 16) + 'Aa1!'
+    const changedPassword = randomUUID().slice(0, 16) + 'Aa2!'
     const input = { ...registration, email, studentCode: 'FE' + Date.now(), password }
     await api.registerStudent(input)
     created = true

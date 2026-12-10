@@ -4,6 +4,7 @@ import { notificationHref } from '../api/notifications'
 import { useNotifications } from '../hooks/useNotifications'
 import { usePlanningReminders } from '../hooks/usePlanningReminders'
 import { PlanningReminderList } from './PlanningReminderList'
+import { TaskReminderPopup } from './TaskReminderPopup'
 import { Icon } from './Icon'
 import './notifications.css'
 
@@ -49,6 +50,7 @@ export function NotificationBell() {
   }, [open])
 
   return <div className="student-notifications" ref={containerRef}>
+    <TaskReminderPopup items={c.inbox?.nhacMoi ?? []} saving={c.saving} mark={c.mark} formatDate={date} />
     <button ref={buttonRef} type="button" className={'student-notification-bell' + (open ? ' active' : '')} aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} title="Thông báo" aria-expanded={open} aria-controls={open ? panelId : undefined} aria-haspopup="dialog" onClick={() => { setOpen(!open) }}>
       <Icon name="bell" size={21} />
       {unread > 0 && <span className="student-notification-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}

@@ -27,6 +27,7 @@ export interface NhiemVu {
   thoiLuongConLaiPhut: number | null
   coNhiemVuCon: boolean
   nhacTruocGio: number | null
+  mocNhacTruocPhut?: number[] | null
 }
 export interface SuKien {
   ma: string; loai: string; maNguon: number; maMonHoc: number | null

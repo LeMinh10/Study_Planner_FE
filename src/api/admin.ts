@@ -1,4 +1,5 @@
 import type { ManagedUser, UserListOptions, UserPage } from '../types/admin'
+import { passwordLengthError } from '../auth/validation'
 import { normalizeRole } from '../auth/session'
 import { ApiError, apiRequest, record } from './client'
 
@@ -76,7 +77,10 @@ export async function saveManagedStudent(token: string, input: ManagedStudentInp
   const name = input.name.trim(), email = input.email.trim()
   if (!name || name.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320 ||
     input.studentId.trim().length > 50 || [input.schoolName, input.className, input.major].some(v => v.trim().length > 200)) throw new ApiError('Kiểm tra họ tên, email và độ dài thông tin hồ sơ.', 400)
-  if (!original && (!input.password || input.password.length < 8 || input.password.length > 128)) throw new ApiError('Mật khẩu tài khoản mới phải có từ 8 đến 128 ký tự.', 400)
+  if (!original) {
+    const passwordError = passwordLengthError(input.password ?? '')
+    if (passwordError) throw new ApiError(passwordError, 400)
+  }
   if (original && original.role !== 'sinhvien') throw new ApiError('Biểu mẫu này chỉ chỉnh sửa hồ sơ sinh viên.', 403)
   const payload = {
     hoTen: name, email, maSoSinhVien: input.studentId.trim() || null,

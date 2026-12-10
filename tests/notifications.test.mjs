@@ -21,7 +21,11 @@ test('notification list uses account JWT, unread filter and pagination without a
     assert.equal(options.cache, 'no-store')
     return Response.json(inbox)
   }
-  assert.deepEqual(await api.loadNotifications('private-test-token', true, 1), inbox)
+  assert.deepEqual(await api.loadNotifications('private-test-token', true, 1), { ...inbox, nhacMoi: [] })
+})
+test('the popup list comes from recent reminders even if the inbox page does not contain them', () => {
+  const recent = { ...item, ma: 11 }
+  assert.deepEqual(api.parseInbox({ ...inbox, nhacMoi: [recent] }), { ...inbox, nhacMoi: [recent] })
 })
 test('notification reads use delivery snapshot and server read-all cutoff, accept 204 and propagate failures', async () => {
   const calls = []
